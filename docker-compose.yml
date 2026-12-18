@@ -1,0 +1,118 @@
+name: kgninstitute-blog
+
+x-app-common: &app-common
+  image: kgninstitute-blog-app:production
+  restart: unless-stopped
+  env_file:
+    - .env
+  working_dir: /var/www/html
+  volumes:
+    - blog_storage:/var/www/html/storage
+  networks:
+    - blog_network
+  depends_on:
+    db:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+
+  # ==========================================
+  # LARAVEL PHP-FPM
+  # ==========================================
+  app:
+    <<: *app-common
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    expose:
+      - "9000"
+
+  # ==========================================
+  # NGINX WEB SERVER
+  # ==========================================
+  web:
+    image: kgninstitute-blog-web:production
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8095:80"
+    volumes:
+      - blog_storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+    networks:
+      - blog_network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ==========================================
+  # DATABASE
+  # ==========================================
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:?DB_DATABASE required}
+      MARIADB_USER: ${DB_USERNAME:?DB_USERNAME required}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD required}
+      TZ: Asia/Jakarta
+    volumes:
+      - blog_database:/var/lib/mysql
+    networks:
+      - blog_network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ==========================================
+  # QUEUE WORKER
+  # ==========================================
+  queue:
+    <<: *app-common
+    user: www-data
+    command:
+      - php
+      - artisan
+      - queue:work
+      - --sleep=3
+      - --tries=3
+      - --timeout=120
+      - --max-time=3600
+    stop_grace_period: 130s
+
+  # ==========================================
+  # LARAVEL SCHEDULER
+  # ==========================================
+  scheduler:
+    <<: *app-common
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+
+networks:
+  blog_network:
+    driver: bridge
+
+volumes:
+  blog_storage:
+  blog_database:
