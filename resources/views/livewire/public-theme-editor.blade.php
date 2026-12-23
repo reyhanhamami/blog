@@ -1,10 +1,23 @@
-<section id="public-theme" class="mt-10 min-w-0" x-data="publicThemeEditor($wire, @js($defaults), @js($presets), @js($shades))" @public-theme-saved.window="saved()">
-    <div class="mb-5"><h2 class="text-xl font-semibold">Tampilan Website</h2><p class="mt-1 text-sm text-slate-500">Besofton Classic mempertahankan desain saat ini. Preview menggunakan contoh komponen statis. Tema aktif berubah setelah Simpan Tema; tampilan CMS tetap terpisah.</p></div>
+<div>
+@if($managesTemplates)
+    @include('livewire.partials.template-picker')
+@endif
+<section id="public-theme" class="mt-10 min-w-0" wire:key="public-theme-{{ $template }}-{{ $revision }}" x-data="publicThemeEditor($wire, @js($defaults), @js($presets), @js($shades), @js($saved))" @public-theme-saved.window="saved()">
+    <div class="mb-5"><h2 class="text-xl font-semibold">Tampilan Website</h2><p class="mt-1 text-sm text-slate-500">Preset Besofton Classic mempertahankan warna asli. Preview menggunakan contoh komponen statis. Tema aktif berubah setelah Simpan Tema; tampilan CMS tetap terpisah.</p>
+        <p class="mt-2 text-sm text-slate-700">Mengatur warna untuk template <strong>{{ $templates[$template]['name'] }}</strong>@if($template !== $activeTemplate) (belum aktif; menyimpan warna tidak mengubah website publik)@endif.</p></div>
     <div class="mb-5 flex flex-wrap items-center gap-3">
         <label for="public-theme-preset" class="text-sm font-semibold">Preset</label>
         <select id="public-theme-preset" class="form-input w-auto max-w-full" @change="preset($event.target.value)" wire:loading.attr="disabled" wire:target="save"><option value="">Pilih preset...</option>@foreach($presets as $name => $palette)<option value="{{ $name }}">{{ $name }}</option>@endforeach</select>
         <button type="button" class="btn-secondary" @click="resetAll()" wire:loading.attr="disabled" wire:target="save">Kembalikan ke Tema Default</button>
     </div>
+    @if($managesTemplates)
+        <div class="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Sumber warna">
+            <span class="text-sm font-semibold">Isi warna dari</span>
+            <button type="button" class="btn-secondary" wire:click="useColors('last')">Warna terakhir template ini</button>
+            <button type="button" class="btn-secondary" wire:click="useColors('default')">Default template</button>
+            @if($template !== $activeTemplate)<button type="button" class="btn-secondary" wire:click="useColors('active')">Salin dari {{ $templates[$activeTemplate]['name'] }}</button>@endif
+        </div>
+    @endif
     <form wire:submit="save" class="grid min-w-0 gap-6 xl:grid-cols-2" data-theme-form :data-dirty="dirty ? '1' : '0'">
         <div class="min-w-0 space-y-5">
             @foreach($groups as $group => $fields)
@@ -27,6 +40,7 @@
             @error('colors')<p class="error" role="alert">{{ $message }}</p>@enderror
             <div class="flex flex-wrap items-center gap-3">
                 <button type="submit" class="btn-primary" wire:loading.attr="disabled" wire:target="save" :disabled="!allValid || critical.length > 0"><span wire:loading.remove wire:target="save">Simpan Tema</span><span wire:loading wire:target="save">Menyimpan...</span></button>
+                @if($managesTemplates && $template !== $activeTemplate)<button type="button" class="btn-primary" @click="activate(@js($templates[$template]['name']))" wire:loading.attr="disabled" :disabled="!allValid || critical.length > 0">Simpan dan Aktifkan Template</button>@endif
                 <button type="button" class="btn-secondary" @click="cancel()" wire:loading.attr="disabled">Batal</button>
                 <span class="text-xs text-slate-500" x-show="dirty">Perubahan belum disimpan.</span>
             </div>
@@ -54,3 +68,4 @@
         </div>
     </form>
 </section>
+</div>

@@ -32,11 +32,12 @@ export const contrastPairs = [
     ['footer-cta-accent', 'footer-cta-bg', 'Accent / Newsletter (judul besar)', 3],
 ];
 
-export function publicThemeEditor(wire, defaults, presets, shades) {
+export function publicThemeEditor(wire, defaults, presets, shades, saved = null) {
     return {
         colors: wire.entangle('colors'), defaults, presets, shades, original: {},
         init() {
-            this.original = JSON.parse(JSON.stringify(this.colors));
+            // Colors loaded from another source stay unsaved until the admin saves them.
+            this.original = JSON.parse(JSON.stringify(saved ?? this.colors));
             this.unloadHandler = event => { if (this.dirty) { event.preventDefault(); event.returnValue = ''; } };
             this.navigateHandler = async event => {
                 if (!this.dirty) return;
@@ -82,10 +83,56 @@ export function publicThemeEditor(wire, defaults, presets, shades) {
             const result = await Swal.fire({ title: 'Kembalikan ke Tema Default?', text: 'Hanya warna tema pada form ini yang direset. Klik Simpan Tema untuk menerapkan.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Reset warna', cancelButtonText: 'Batal' });
             if (result.isConfirmed) this.colors = { ...this.defaults };
         },
+        async activate(name) {
+            const Swal = (await import('sweetalert2')).default;
+            const result = await Swal.fire({ title: `Aktifkan ${name}?`, text: 'Tampilan website publik langsung berubah untuk semua pengunjung. Konten, menu, dan logo tetap sama.', icon: 'question', showCancelButton: true, confirmButtonText: 'Simpan dan aktifkan', cancelButtonText: 'Batal' });
+            if (!result.isConfirmed) return;
+            await wire.activate();
+        },
         async saved() {
             this.original = JSON.parse(JSON.stringify(this.colors));
             const Swal = (await import('sweetalert2')).default;
             await Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Pengaturan tampilan website berhasil diperbarui.', showConfirmButton: false, timer: 3000 });
+        },
+    };
+}
+
+/** Template cards: selecting, previewing and rolling back. Colors live in publicThemeEditor. */
+export function publicTemplatePicker(wire) {
+    const confirmed = async options => {
+        const Swal = (await import('sweetalert2')).default;
+        return (await Swal.fire({ icon: 'warning', showCancelButton: true, cancelButtonText: 'Batal', ...options })).isConfirmed;
+    };
+    const hasUnsavedColors = () => document.querySelector('[data-theme-form]')?.dataset.dirty === '1';
+    return {
+        busy: false,
+        async select(key) {
+            if (hasUnsavedColors() && !await confirmed({ title: 'Perubahan warna belum disimpan', text: 'Pilih template lain tanpa menyimpan warna ini?', confirmButtonText: 'Lanjutkan' })) return;
+            await wire.selectTemplate(key);
+            document.querySelector('#public-theme')?.scrollIntoView({ block: 'start' });
+        },
+        async preview(key) {
+            if (this.busy) return;
+            this.busy = true;
+            // Open the tab during the click; browsers block windows opened after a request.
+            const tab = window.open('', '_blank');
+            try {
+                const url = await wire.preview(key);
+                if (!url) tab?.close();
+                else if (tab) tab.location.href = url;
+                else window.location.assign(url);
+            } catch (exception) {
+                tab?.close();
+                throw exception;
+            } finally { this.busy = false; }
+        },
+        async rollback(name) {
+            const text = hasUnsavedColors() ? 'Website publik langsung berubah. Perubahan warna yang belum disimpan akan hilang.' : 'Website publik langsung berubah, dengan warna terakhir template tersebut.';
+            if (await confirmed({ title: `Kembali ke ${name}?`, text, confirmButtonText: 'Kembalikan template' })) await wire.rollback();
+        },
+        async activated(name) {
+            const Swal = (await import('sweetalert2')).default;
+            await Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${name} sekarang aktif.`, showConfirmButton: false, timer: 3500 });
         },
     };
 }

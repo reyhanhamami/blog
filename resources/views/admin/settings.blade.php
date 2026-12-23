@@ -3,7 +3,7 @@
 @section('content')
 <h1 class="text-3xl font-bold">Pengaturan</h1>
 <p class="mt-2 text-sm text-slate-500">Identitas, homepage, dan metadata default Besofton Insights.</p>
-<nav class="mt-4 flex flex-wrap gap-4 text-sm text-indigo-700" aria-label="Bagian pengaturan"><a href="#branding">Branding</a><a href="#homepage">Homepage</a>@can('settings.manage')<a href="#public-theme">Tampilan Website</a>@endcan<a href="#general">Umum & SEO</a></nav>
+<nav class="mt-4 flex flex-wrap gap-4 text-sm text-indigo-700" aria-label="Bagian pengaturan"><a href="#branding">Branding</a><a href="#homepage">Homepage</a>@can('settings.manage')@if(auth()->user()->role === 'superadmin')<a href="#public-template">Template Website</a>@endif<a href="#public-theme">Tampilan Website</a>@endcan<a href="#general">Umum & SEO</a></nav>
 
 @can('settings.manage')
 <form action="{{ route('admin.settings.update') }}" method="post" enctype="multipart/form-data" class="mt-6 max-w-4xl space-y-6">

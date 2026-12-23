@@ -1,5 +1,5 @@
-<dialog class="editor-dialog article-picker-dialog" data-home-hero-picker data-media-upload-url="{{ route('admin.media.store') }}" aria-label="Pilih gambar hero">
-    <h3>Gambar Hero Homepage</h3>
+<dialog class="editor-dialog article-picker-dialog" data-home-hero-picker data-media-upload-url="{{ route('admin.media.store') }}" aria-label="{{ $pickerTitle ?? 'Pilih gambar hero' }}">
+    <h3>{{ $pickerTitle ?? 'Gambar Hero Homepage' }}</h3>
     <div class="editor-dialog-tabs" role="group" aria-label="Sumber gambar">
         @can('media.upload')<button type="button" data-home-picker-tab="upload" aria-pressed="false">Upload Baru</button>@endcan
         @can('media.view')<button type="button" data-home-picker-tab="library" aria-pressed="false">Media Library</button>@endcan

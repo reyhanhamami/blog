@@ -1,0 +1,192 @@
+// Template Manager QA. Uses an installed playwright-core and Chromium; no application dependency.
+// Usage: node tests/browser/public-template.mjs [flow|matrix:classic|matrix:corporate-modern]
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const bases = (process.env.TEMPLATE_QA_URLS || 'http://127.0.0.1:8767').split(',');
+for (const base of bases) if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Error('Local isolated QA server only.');
+const out = process.env.TEMPLATE_QA_OUT || 'storage/app/public-template-qa';
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.THEME_QA_CHROMIUM });
+const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jGZkAAAAASUVORK5CYII=', 'base64');
+const errors = [];
+
+async function context(baseURL, width = 1440) {
+    const created = await browser.newContext({ baseURL, userAgent, viewport: { width, height: 900 } });
+    await created.route('https://i.ytimg.com/**', route => route.fulfill({ contentType: 'image/png', body: pixel }));
+    created.on('page', page => {
+        page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
+        page.on('console', message => { if (message.type() === 'error' && !message.location().url?.endsWith('/tidak-ada-halaman')) errors.push(`${page.url()}: ${message.text()}`); });
+    });
+    return created;
+}
+const cssVar = (page, name) => page.locator('body').evaluate((node, key) => getComputedStyle(node).getPropertyValue(key).trim(), name);
+
+async function flow() {
+    const admin = await context(bases[0]);
+    const visitor = await context(bases[0]);
+    const page = await admin.newPage();
+    const visit = await visitor.newPage();
+    const template = async () => { await visit.goto('/'); return (await visit.locator('body').getAttribute('class')).includes('template-corporate-modern') ? 'corporate-modern' : 'classic'; };
+    await page.goto('/admin/login');
+    await page.locator('#email').fill('theme-qa@example.test');
+    await page.locator('#password').fill('Theme-QA-local-only');
+    await Promise.all([page.waitForURL('**/admin'), page.getByRole('button', { name: 'Masuk', exact: true }).click()]);
+    await page.goto('/admin/settings');
+    assert.equal(await page.locator('[data-template-card]').count(), 2);
+    await page.locator('#public-template').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-template-card] img')].every(image => image.complete && image.naturalWidth > 0));
+    await page.locator('#public-template').screenshot({ path: `${out}/admin-selector.png` });
+
+    const corporate = page.locator('[data-template-card="corporate-modern"]');
+    await corporate.getByRole('button', { name: 'Pilih Template' }).click();
+    await page.getByText('Dipilih, belum aktif').waitFor();
+    await page.waitForFunction(() => document.querySelector('#theme-primary')?.value === '#00795b');
+    assert.equal(await template(), 'classic', 'selecting does not change the site');
+
+    // Preview unsaved colors in a new tab.
+    await page.locator('#theme-primary').fill('#0055aa');
+    const [preview] = await Promise.all([admin.waitForEvent('page'), corporate.getByRole('button', { name: 'Preview', exact: true }).click()]);
+    await preview.waitForURL('**/settings/templates/preview');
+    const frame = preview.frameLocator('iframe[name="template-preview"]');
+    await frame.locator('body.template-corporate-modern [data-template-preview-banner]').waitFor();
+    assert.equal(await frame.locator('body').evaluate(node => getComputedStyle(node).getPropertyValue('--public-primary').trim()), '#0055aa');
+    assert.equal(await frame.locator('[data-visit-receipt]').count(), 0, 'preview is not counted');
+    assert.equal(await frame.locator('meta[name="robots"]').getAttribute('content'), 'noindex,nofollow');
+    await frame.locator('.cm-nav').waitFor({ state: 'visible' }); // Desktop layout despite the narrower CMS column.
+    await preview.screenshot({ path: `${out}/preview-desktop.png` });
+    await preview.getByRole('button', { name: 'Mobile' }).click();
+    await preview.waitForFunction(() => Math.round(document.querySelector('iframe').getBoundingClientRect().width) === 390);
+    await frame.locator('.public-menu-toggle').waitFor({ state: 'visible' });
+    await preview.screenshot({ path: `${out}/preview-mobile.png` });
+    await preview.getByRole('link', { name: 'Kelas', exact: true }).last().click();
+    await frame.locator('h1', { hasText: 'Kelas' }).waitFor();
+    assert.equal(await template(), 'classic', 'preview does not change the site');
+    await preview.getByRole('button', { name: 'Akhiri preview' }).first().click();
+    await preview.waitForURL('**/admin/settings**');
+    await preview.goto('/');
+    assert.equal(await preview.locator('[data-template-preview-banner]').count(), 0);
+    await preview.close();
+
+    // Activate, then restore the previous template.
+    await page.getByRole('button', { name: 'Simpan dan Aktifkan Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan aktifkan', exact: true }).click();
+    await page.getByText('Corporate Modern sekarang aktif.').waitFor();
+    assert.equal(await template(), 'corporate-modern');
+    assert.equal(await cssVar(visit, '--public-primary'), '#0055aa');
+    assert.equal(await visit.locator('[data-visit-receipt]').count(), 1, 'exactly one visit receipt');
+    await page.getByRole('button', { name: 'Kembali ke Besofton Classic' }).click();
+    await page.getByRole('button', { name: 'Kembalikan template' }).click();
+    await page.getByText('Besofton Classic sekarang aktif.').waitFor();
+    assert.equal(await template(), 'classic');
+    assert.equal(await cssVar(visit, '--public-primary'), '#e8af4b', 'Classic colors preserved');
+
+    // Corporate Modern still has its own saved color; reset to its default and activate.
+    await corporate.getByRole('button', { name: 'Pilih Template' }).click();
+    await page.waitForFunction(() => document.querySelector('#theme-primary')?.value === '#0055aa');
+    await page.getByRole('button', { name: 'Default template', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#theme-primary')?.value === '#00795b' && document.querySelector('[data-theme-form]')?.dataset.dirty === '1');
+    await page.getByRole('button', { name: 'Simpan dan Aktifkan Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan aktifkan', exact: true }).click();
+    await page.getByText('Corporate Modern sekarang aktif.').waitFor();
+    assert.equal(await template(), 'corporate-modern');
+
+    // Section settings, including the shared image picker.
+    await page.goto('/admin/settings/templates/corporate-modern/sections');
+    await page.locator('#order-events').fill('5');
+    await page.locator('[data-home-image-choose]').click();
+    await page.locator('[data-home-picker-url]').waitFor({ state: 'visible' });
+    await page.locator('[data-home-picker-cancel]').click();
+    await page.screenshot({ path: `${out}/admin-sections.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Simpan section' }).click();
+    await page.getByText('Section homepage Corporate Modern disimpan.').waitFor();
+    await visit.goto('/');
+    assert.equal(await visit.locator('.cm-section').first().getAttribute('aria-labelledby'), 'cm-events-title', 'section order applies');
+    await page.locator('#order-events').fill('60');
+    await page.getByRole('button', { name: 'Simpan section' }).click();
+    await page.getByText('Section homepage Corporate Modern disimpan.').waitFor();
+    for (const width of [1440, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const url of ['/admin/settings', '/admin/settings/templates/corporate-modern/sections']) {
+            await page.goto(url);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${url} overflow ${width}`);
+        }
+    }
+    console.log('Flow passed.');
+}
+
+async function matrix(expected) {
+    const urls = ['/', '/theme-qa-article', '/kategori', '/kategori/theme-qa', '/cari', '/cari?q=digital', '/topik', '/video', '/video/theme-qa-video', '/belajar', '/belajar/theme-qa-path', '/kelas', '/kelas/theme-qa-course', '/kelas/theme-qa-course/pelajaran/1', '/kuis/theme-qa-quiz', '/about', '/login', '/register', '/tidak-ada-halaman'];
+    let checks = 0;
+    // One server per width keeps the run short.
+    await Promise.all([1440, 1024, 768, 390].map(async (width, index) => {
+        const current = await context(bases[index % bases.length], width);
+        const page = await current.newPage();
+        for (const url of urls) {
+            const where = `${expected} ${width} ${url}`;
+            const response = await page.goto(url, { waitUntil: 'load' });
+            assert.equal(response.status(), url === '/tidak-ada-halaman' ? 404 : 200, where);
+            assert.equal(await page.locator('body.template-corporate-modern').count(), expected === 'classic' ? 0 : 1, where);
+            await page.evaluate(async () => { document.querySelectorAll('img[loading=lazy]').forEach(image => { image.loading = 'eager'; }); await Promise.all([...document.images].map(image => image.complete || new Promise(done => { image.onload = image.onerror = done; }))); await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); });
+            const problems = await page.evaluate(() => {
+                const shown = node => node.getClientRects().length > 0;
+                const found = [];
+                if (document.documentElement.scrollWidth > innerWidth) found.push('horizontal overflow');
+                for (const image of document.images) if (image.currentSrc && !image.naturalWidth) found.push(`broken image ${image.currentSrc}`);
+                if (document.querySelectorAll('h1').length !== 1) found.push('page needs one h1');
+                if (!document.querySelector('link[rel=canonical]') || !document.title || !document.querySelector('meta[name=description]')?.content) found.push('SEO metadata');
+                if (document.querySelectorAll('[data-visit-receipt]').length > 1) found.push('duplicate visit receipt');
+                for (const selector of ['.cm-header-inner', '.public-header-inner', '.cm-section-heading', '.cm-actions', '.cm-footer-inner']) for (const row of document.querySelectorAll(selector)) {
+                    const boxes = [...row.children].filter(shown).map(node => node.getBoundingClientRect());
+                    if (boxes.some((a, i) => boxes.slice(i + 1).some(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1))) found.push(`overlap in ${selector}`);
+                }
+                for (const node of document.querySelectorAll('.cm-nav, .cm-header a, .cm-button, h1')) if (shown(node) && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline') found.push(`clipped ${node.className || node.tagName}`);
+                return found;
+            });
+            assert.deepEqual(problems, [], where);
+            checks++;
+            if ([1440, 390].includes(width) && ['/', '/theme-qa-article', '/kategori/theme-qa', '/kelas', '/login', '/tidak-ada-halaman'].includes(url)) await page.screenshot({ path: `${out}/${expected}-${width}-${url === '/' ? 'home' : url.split('/').filter(Boolean).join('-')}.png`, fullPage: true });
+        }
+        // Navigation, mobile menu and featured slider.
+        await page.goto('/');
+        if (await page.locator('.public-menu-toggle').isVisible()) {
+            await page.locator('.public-menu-toggle').click();
+            await page.locator('#public-mobile-menu').waitFor({ state: 'visible' });
+            if (width === 390) await page.screenshot({ path: `${out}/${expected}-390-menu.png` });
+            await page.locator('#public-mobile-menu a[href="/kelas"]').click();
+        } else await page.locator('nav[aria-label="Navigasi utama"] a[href="/kelas"]').click();
+        await page.waitForURL('**/kelas');
+        await page.goBack();
+        await page.locator('.swiper-initialized').waitFor();
+        await page.locator('[data-featured-next]').click();
+        await page.locator('.swiper-slide-active[aria-label^="2 "]').waitFor();
+        const link = page.locator('.swiper-slide-active h3 a');
+        const target = new URL(await link.getAttribute('href')).pathname;
+        await page.waitForTimeout(700);
+        await link.click();
+        await page.waitForURL(`**${target}`);
+        // Every distinct link in the homepage body resolves.
+        if (width === 1440) {
+            await page.goto('/');
+            const links = await page.evaluate(() => [...new Set([...document.querySelectorAll('main a[href], footer a[href]')].map(node => node.href).filter(href => href.startsWith(location.origin)))]);
+            for (const href of links) assert.equal((await current.request.get(href)).status(), 200, `link ${href}`);
+        }
+        await current.close();
+    }));
+    console.log(`${expected}: ${checks} page/viewport checks passed.`);
+}
+
+try {
+    const mode = process.argv[2] || 'flow';
+    if (mode === 'flow') await flow();
+    else await matrix(mode.split(':')[1]);
+    assert.deepEqual(errors, [], 'no browser errors');
+} catch (error) {
+    console.error(error.message, errors);
+    process.exitCode = 1;
+} finally {
+    await browser.close();
+}

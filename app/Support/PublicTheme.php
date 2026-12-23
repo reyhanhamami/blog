@@ -99,9 +99,26 @@ class PublicTheme
         return array_merge(...array_values(self::groups()));
     }
 
-    public static function defaults(): array
+    /** Classic is defined by config/public_theme.php; other templates override it with their registry palette. */
+    public static function defaults(string $template = PublicTemplate::DEFAULT): array
     {
-        return array_map(fn (array $field) => strtolower($field[1]), self::fields());
+        $defaults = array_map(fn (array $field) => strtolower($field[1]), self::fields());
+        if ($template === PublicTemplate::DEFAULT) {
+            return $defaults;
+        }
+        $palette = array_filter(PublicTemplate::get($template)['palette'], self::valid(...));
+
+        return array_replace($defaults, array_map(strtolower(...), array_intersect_key($palette, $defaults)));
+    }
+
+    public static function templateKey(string $template): string
+    {
+        return 'template_colors_'.$template;
+    }
+
+    public static function hasSavedColors(string $template): bool
+    {
+        return $template === PublicTemplate::DEFAULT || Setting::valueFor(self::templateKey($template)) !== '';
     }
 
     public static function key(string $token): string
@@ -114,10 +131,17 @@ class PublicTheme
         return is_string($value) && preg_match('/\A#[0-9a-fA-F]{6}\z/', $value) === 1;
     }
 
-    public static function resolve(): array
+    /** Saved colors of one template. Classic keeps the original theme_* settings. */
+    public static function resolve(string $template = PublicTemplate::DEFAULT): array
     {
         // Validate configuration even when the resolved database theme is cached.
-        $defaults = self::defaults();
+        $defaults = self::defaults($template);
+        if ($template !== PublicTemplate::DEFAULT) {
+            $saved = json_decode(Setting::valueFor(self::templateKey($template)), true);
+            $saved = is_array($saved) ? array_filter(array_intersect_key($saved, $defaults), self::valid(...)) : [];
+
+            return array_replace($defaults, array_map(strtolower(...), $saved));
+        }
 
         return Cache::remember(self::CACHE_KEY, 3600, function () use ($defaults) {
             $saved = Setting::query()->whereIn('key', array_map(self::key(...), array_keys($defaults)))->pluck('value', 'key');
@@ -144,9 +168,16 @@ class PublicTheme
         Cache::forget(self::CACHE_KEY);
     }
 
-    public static function save(array $colors): void
+    public static function save(array $colors, string $template = PublicTemplate::DEFAULT): void
     {
         validator(['colors' => $colors], self::rules())->validate();
+        if ($template !== PublicTemplate::DEFAULT) {
+            PublicTemplate::get($template);
+            Setting::putValue(self::templateKey($template), json_encode(array_map(strtolower(...), $colors), JSON_THROW_ON_ERROR));
+            DB::afterCommit(fn () => Setting::forgetValues());
+
+            return;
+        }
         DB::transaction(function () use ($colors) {
             foreach (self::defaults() as $token => $default) {
                 Setting::putValue(self::key($token), strtolower($colors[$token]));
@@ -178,10 +209,11 @@ class PublicTheme
         return $result.substr($original, 7);
     }
 
-    public static function style(?array $colors = null): string
+    public static function style(?array $colors = null, string $template = PublicTemplate::DEFAULT): string
     {
-        $colors = $colors ?? self::resolve();
-        $defaults = self::defaults();
+        $colors = $colors ?? self::resolve($template);
+        $defaults = self::defaults($template);
+        $followParent = PublicTemplate::get($template)['shades'] === 'parent';
         $safe = $defaults;
         foreach ($safe as $token => $default) {
             $safe[$token] = self::valid($colors[$token] ?? null) ? strtolower($colors[$token]) : $default;
@@ -191,7 +223,7 @@ class PublicTheme
             $variables[] = '--public-'.$token.': '.$color;
         }
         foreach (self::shades() as $name => [$token, $original]) {
-            $variables[] = '--public-'.$name.': '.self::shade($safe[$token], $defaults[$token], $original);
+            $variables[] = '--public-'.$name.': '.($followParent ? $safe[$token].substr($original, 7) : self::shade($safe[$token], $defaults[$token], $original));
         }
 
         return implode('; ', $variables).';';

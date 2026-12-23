@@ -1,0 +1,153 @@
+# Public Template Manager
+
+Superadmin dapat memilih susunan website publik di `/admin/settings`, bagian **Template Website**. Template dan warna adalah dua pengaturan terpisah. Tidak ada migration: semua pengaturan memakai tabel `settings` yang sudah ada.
+
+| Key | Nama | Keterangan |
+| --- | --- | --- |
+| `classic` | Besofton Classic | Default. Dipakai selama `active_public_template` belum pernah disimpan. |
+| `corporate-modern` | Corporate Modern | Hero dua kolom, berita, agenda, profil organisasi, CTA, footer multi-kolom. |
+
+## Arsitektur
+
+Controller, query, route, dan nama view tidak bergantung pada template. Yang berbeda per template hanya header, footer, isi homepage, stylesheet, dan font.
+
+```text
+config/public_templates.php                 registry (allowlist)
+app/Support/PublicTemplate.php              resolver, aktivasi, preview
+app/Support/PublicTheme.php                 warna per template
+app/Support/HomeSections.php                section homepage: konten bersama + layout per template
+app/Http/Middleware/ApplyTemplatePreview    preview per sesi
+app/Livewire/PublicThemeEditor.php          kartu template dan editor warna
+app/Http/Controllers/Admin/TemplateController.php   halaman preview dan section
+resources/views/public/layout.blade.php     <head>, SEO, schema, aset; sama untuk semua template
+resources/views/public/home.blade.php       SEO homepage; memanggil pages/home milik template
+resources/views/public/shared/              menu akun, menu mobile, ikon, banner preview
+resources/views/public/templates/{key}/     pages/home, partials/site-header, partials/site-footer, sections/
+resources/css/templates/{key}.css           hanya dimuat saat template itu tampil
+```
+
+Halaman artikel, kategori, tag, topik, author, pencarian, belajar, kelas, video, kuis, halaman statis, akun, login, dan error memakai satu view bersama. Corporate Modern mengubah tampilannya lewat CSS yang seluruhnya dibatasi `.template-corporate-modern`.
+
+`PublicTemplate::view('partials.site-header')` mengambil view dari template aktif. Bila berkasnya tidak ada, view Classic dipakai, sehingga template yang belum lengkap tidak menghasilkan error 500.
+
+## Registry
+
+Setiap entri di `config/public_templates.php` berisi `name`, `description`, `version`, `enabled`, `thumbnail`, `views`, `body_class`, `font`, `assets`, `shades`, `palette`, `sections`, dan `pages`. Field yang tidak diisi mengikuti Classic.
+
+- `views` harus persis `public.templates.{key}`. Entri lain diabaikan, jadi path Blade tidak bisa datang dari request atau database.
+- `pages` adalah informasi cakupan; tidak memengaruhi render.
+- Definisi Classic juga tersimpan di `PublicTemplate::CLASSIC`, sehingga website tetap tampil bila cache config lama belum memuat registry.
+- Template aktif yang hilang atau dinonaktifkan jatuh ke Classic dan mencatat satu warning per jam.
+
+## Warna
+
+Token warna tetap 26 token dari `docs/public-theme.md`.
+
+| Template | Penyimpanan | Default |
+| --- | --- | --- |
+| Classic | `theme_{token}_color` (tidak berubah) | `config/public_theme.php` |
+| Lainnya | `template_colors_{key}` (JSON) | `palette` di registry |
+
+Pemetaan palet Corporate Modern:
+
+| Rekomendasi | Token | Nilai |
+| --- | --- | --- |
+| Primary, Link | `primary`, `button-bg`, `accent`, `eyebrow`, `focus`, `link` | `#00795b` |
+| Primary Hover | `primary-hover`, `link-hover` | `#00664d` |
+| Secondary, Footer | `secondary`, `footer-bg` | `#005c45` |
+| Secondary Text, Footer Text | `on-secondary`, `footer-text`, `button-text` | `#ffffff` |
+| Background, Header | `background`, `header-bg` | `#ffffff` |
+| Surface | `surface` | `#f8faf9` |
+| Soft Background | `surface-alt` | `#ecfdf5` |
+| Heading | `heading`, `header-text` | `#111827` |
+| Body / Muted Text | `text` / `text-muted` | `#374151` / `#64748b` |
+| Border | `border` | `#e2e8f0` |
+
+Newsletter memakai `footer-cta-bg` `#00664d` dan `footer-cta-accent` `#a7f3d0`. `input-border` `#7c8b9d` dipilih agar batas input memenuhi kontras 3:1. Semua pasangan kontras default Corporate Modern memenuhi target yang ditampilkan editor; ini dijaga oleh test.
+
+`shades` menentukan warna turunan. `audited` (Classic) mempertahankan variasi asli. `parent` memakai warna induk apa adanya, sehingga preset apa pun tetap serasi.
+
+Tombol **Isi warna dari** menyediakan warna terakhir template, default template, atau salinan dari template aktif. Tombol ini hanya mengisi form. Reset dan preset juga hanya berlaku untuk template yang sedang dipilih.
+
+## Section homepage
+
+Buka **Section homepage** pada kartu template.
+
+- **Per template** (`template_sections_{key}`): tampil, urutan, latar, judul, deskripsi, dan label tautan section daftar.
+- **Bersama** (`public_home_content`): CTA hero, benefit, agenda, tentang, statistik, dan call to action.
+- Teks dan gambar hero tetap di Pengaturan > Homepage.
+- Header CTA muncul dari `contact_url` atau halaman `contact` yang terbit.
+
+Section tanpa isi tidak ditampilkan; tidak ada data contoh bawaan. Agenda yang sudah lewat (zona Asia/Jakarta) disembunyikan otomatis. Statistik menyatu dengan section Tentang bila section itu tampil. Classic mendukung kategori, unggulan, dan terbaru; section lain disimpan tetapi tidak dirender.
+
+URL CTA hanya menerima path internal (`/kelas`) atau `http/https`. Gambar hanya menerima `http/https`.
+
+## Preview
+
+**Preview** menyimpan key template dan warna form ke sesi Superadmin selama 60 menit, lalu membuka `/admin/settings/templates/preview` dengan pilihan Desktop (1440), Tablet (768), dan Mobile (390). Setiap halaman publik yang dibuka dari sesi itu ikut memakai preview dan menampilkan banner **Preview Mode**.
+
+- Pengunjung lain dan pengaturan aktif tidak terpengaruh.
+- Role diperiksa pada setiap request. Query string tidak dapat memilih template.
+- Respons memakai `noindex, nofollow` dan `private, no-store`, serta tidak membuat tanda kunjungan analytics.
+- URL yang tidak cocok dengan route mana pun tidak menjalankan sesi, jadi halaman 404 itu memakai template aktif.
+
+## Aktivasi dan rollback
+
+1. **Pilih Template** memuat warnanya ke editor. Website belum berubah.
+2. Periksa preview dan warna.
+3. **Simpan dan Aktifkan Template**, lalu konfirmasi. Warna, `active_public_template`, dan `previous_public_template` disimpan dalam satu transaksi, kemudian cache pengaturan dibersihkan.
+4. **Kembali ke ...** mengaktifkan template sebelumnya dengan warna terakhirnya.
+
+Rollback darurat tanpa CMS:
+
+```bash
+php artisan tinker --execute="App\Models\Setting::putValue('active_public_template', 'classic');"
+```
+
+## Otorisasi
+
+| Tindakan | Syarat |
+| --- | --- |
+| Pilih, preview, aktivasi, rollback, section | Role `superadmin`, diperiksa di route dan setiap aksi Livewire |
+| Ubah warna template aktif | Izin `settings.manage` (tidak berubah) |
+
+Route baru, semuanya di bawah `RequireSuperadmin`: `GET admin/settings/templates/preview`, `POST admin/settings/templates/preview/stop`, `GET|PATCH admin/settings/templates/{template}/sections`.
+
+## Menambah template
+
+1. Buat `resources/views/public/templates/{key}/` dengan `pages/home.blade.php`, dan bila perlu `partials/site-header.blade.php` serta `partials/site-footer.blade.php`. Pertahankan kelas `public-site-header` (tinggi header), `id="footer-newsletter-title"` (tautan dari artikel), dan atribut `data-featured-*` bila memakai slider.
+2. Buat `resources/css/templates/{key}.css`. Batasi semua selector dengan `.template-{key}` dan gunakan variabel `--public-*`. Vite menemukan berkas di folder ini secara otomatis.
+3. Tambahkan entri di `config/public_templates.php` beserta `palette`, `assets`, dan `sections`. Section baru yang belum dikenal perlu didaftarkan di `HomeSections`.
+4. Tambahkan thumbnail 960×600 dari render asli ke `public/images/templates/{key}.webp`.
+5. Jalankan `npm run build` dan `php artisan test --filter=PublicTemplate`.
+
+Controller, database, dan Template Manager tidak perlu diubah.
+
+## Deployment
+
+Build Vite sudah mencakup semua template; mengganti template tidak memerlukan build, Node, Redis, atau perubahan Nginx/SSL.
+
+- **Docker**: build image seperti biasa, lalu jalankan `php artisan optimize:clear`, `config:cache`, dan `view:cache` di container.
+- **cPanel**: commit `public/build`; `.cpanel.yml` yang ada sudah membersihkan dan membangun ulang cache.
+
+Setelah deploy, website tetap memakai Classic sampai Superadmin mengaktifkan template lain.
+
+## Pengujian browser
+
+Gunakan SQLite terpisah bernama `public-theme-qa.sqlite`; seeder menolak database lain.
+
+```bash
+php tests/browser/seed-public-template.php
+node tests/browser/public-template.mjs matrix:classic
+node tests/browser/public-template.mjs flow
+node tests/browser/public-template.mjs matrix:corporate-modern
+```
+
+Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah koma). `flow` berakhir dengan Corporate Modern aktif, jadi jalankan sesuai urutan di atas.
+
+## Batasan
+
+- `public.css` dimuat oleh semua template karena halaman bersama memakainya; Corporate Modern menambah satu stylesheet.
+- Agenda adalah daftar maksimal enam item, bukan modul event.
+- Alamat, telepon, dan email belum ada di pengaturan website, sehingga kolom Kontak hanya menampilkan tautan kontak.
+- Font memakai Google Fonts, sama seperti sebelumnya, dengan fallback Arial.

@@ -4,7 +4,10 @@ use App\Models\Page;
 use App\Models\Setting;
 
 $siteName = Setting::valueFor('site_name', 'Besofton Insights');
-$publicTheme = \App\Support\PublicTheme::resolve();
+$templateKey = \App\Support\PublicTemplate::current();
+$template = \App\Support\PublicTemplate::get($templateKey);
+$templatePreview = \App\Support\PublicTemplate::previewing();
+$publicTheme = \App\Support\PublicTemplate::colors();
 $logoUrl = \App\Support\Branding::logoUrl();
 $customLogo = (bool) (\App\Support\Branding::uploadedPath('logo_path') || Setting::valueFor('logo_url'));
 $headerLinks = Menu::links('header')->filter(fn ($link) => $link->parent_id === null && $link->url !== '/cari')->values();
@@ -41,7 +44,7 @@ $socialImage = \App\Support\PublicSeo::image(trim($__env->yieldContent('og_image
     <meta name="theme-color" content="{{ $publicTheme['header-bg'] }}">
     <title>{{ $resolvedTitle }}</title>
     <meta name="description" content="{{ $resolvedDescription }}">
-    <meta name="robots" content="{{ config('app.env') === 'production' ? trim($__env->yieldContent('robots', 'index,follow')) : 'noindex,nofollow' }}">
+    <meta name="robots" content="{{ config('app.env') === 'production' && ! $templatePreview ? trim($__env->yieldContent('robots', 'index,follow')) : 'noindex,nofollow' }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
     <link rel="alternate" type="application/rss+xml" title="{{ $siteName }}" href="{{ route('feed') }}">
     <link rel="icon" href="{{ \App\Support\Branding::faviconUrl() }}">
@@ -57,21 +60,22 @@ $socialImage = \App\Support\PublicSeo::image(trim($__env->yieldContent('og_image
     @if($socialImage)<meta property="og:image" content="{{ $socialImage }}"><meta name="twitter:image" content="{{ $socialImage }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap">
-    @vite(['resources/css/public.css', 'resources/js/public.js'])
+    <link rel="stylesheet" href="{{ $template['font'] }}">
+    @vite($template['assets'])
     @php $siteSchema = ['@context' => 'https://schema.org', '@graph' => [['@type' => 'Organization', 'name' => $siteName, 'url' => route('home')], ['@type' => 'WebSite', 'name' => $siteName, 'url' => route('home')]]]; @endphp
     <script type="application/ld+json">{!! json_encode($siteSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     @livewireStyles
     @stack('head')
 </head>
-<body class="public-body public-app" style="{{ \App\Support\PublicTheme::style($publicTheme) }}">
+<body class="{{ trim('public-body public-app '.$template['body_class']) }}" style="{{ \App\Support\PublicTheme::style($publicTheme, $templateKey) }}">
     <div id="nav-progress" hidden aria-hidden="true"></div>
-    @include('public.partials.site-header')
+    @include(\App\Support\PublicTemplate::view('partials.site-header', $templateKey))
     <main class="public-main @yield('main_class')" wire:transition.navigate>
         @if(session('success'))<div data-toast hidden>{{ session('success') }}</div>@endif
         @yield('content')
     </main>
-    @include('public.partials.site-footer')
+    @include(\App\Support\PublicTemplate::view('partials.site-footer', $templateKey))
+    @includeWhen($templatePreview, 'public.shared.preview-banner')
     @livewireScripts
 </body>
 </html>

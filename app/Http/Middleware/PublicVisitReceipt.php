@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Post;
 use App\Services\Analytics\VisitorTracker;
+use App\Support\PublicTemplate;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class PublicVisitReceipt
         $response = $next($request);
         try {
             $tracker = app(VisitorTracker::class);
-            if ($request->method() !== 'GET' || ! $tracker->eligible($request) || ! $response instanceof Response || $response->status() !== 200) {
+            if ($request->method() !== 'GET' || PublicTemplate::previewing() || ! $tracker->eligible($request) || ! $response instanceof Response || $response->status() !== 200) {
                 return $response;
             }
             $view = $response->getOriginalContent();

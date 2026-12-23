@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyTemplatePreview;
 use App\Http\Middleware\LogArticleSaveFailures;
 use App\Http\Middleware\LogLivewireTransportFailures;
 use App\Http\Middleware\PrivateRobots;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [PublicVisitReceipt::class]);
+        $middleware->web(append: [PublicVisitReceipt::class, ApplyTemplatePreview::class]);
         $middleware->append(LogLivewireTransportFailures::class);
         $middleware->append(LogArticleSaveFailures::class);
         $middleware->append(PrivateRobots::class);

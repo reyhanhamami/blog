@@ -1,7 +1,8 @@
 import { initMediaGallery, safeImageUrl, uploadMedia } from './media-library';
 import './app.js';
-import { publicThemeEditor } from './public-theme';
+import { publicTemplatePicker, publicThemeEditor } from './public-theme';
 window.publicThemeEditor = publicThemeEditor;
+window.publicTemplatePicker = publicTemplatePicker;
 import { initCmsShell } from './admin/workspace';
 
 let analyticsModule;
@@ -41,6 +42,7 @@ function initBrandingPreviews() {
 function initHomepageHeroPicker() {
     const picker = document.querySelector('[data-home-hero-picker]');
     const field = document.querySelector('[data-home-hero-image]');
+    // One image field per page; its alt input is named by data-alt-input.
     if (!picker || !field || picker.dataset.bound) return;
     picker.dataset.bound = '1';
     const get = selector => picker.querySelector(selector);
@@ -49,7 +51,7 @@ function initHomepageHeroPicker() {
     const empty = field.querySelector('[data-home-image-empty]');
     const choose = field.querySelector('[data-home-image-choose]');
     const clear = field.querySelector('[data-home-image-clear]');
-    const alt = document.querySelector('[name="home_hero_image_alt"]');
+    const alt = document.getElementById(field.dataset.altInput || 'home_hero_image_alt');
     let tab = 'url';
     let selectedMedia = null;
     let objectUrl = null;

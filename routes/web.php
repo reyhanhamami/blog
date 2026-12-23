@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\QuizQuestionController;
 use App\Http\Controllers\Admin\RedirectController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ReaderAuthController;
@@ -100,6 +101,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureCmsAccess::cla
     Route::delete('/media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::middleware(RequireSuperadmin::class)->prefix('settings/templates')->name('settings.templates.')->group(function () {
+        Route::get('/preview', [TemplateController::class, 'preview'])->name('preview');
+        Route::post('/preview/stop', [TemplateController::class, 'stopPreview'])->name('preview.stop');
+        Route::get('/{template}/sections', [TemplateController::class, 'sections'])->name('sections');
+        Route::patch('/{template}/sections', [TemplateController::class, 'updateSections'])->name('sections.update');
+    });
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');

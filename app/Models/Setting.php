@@ -12,7 +12,7 @@ class Setting extends Model
     {
         $invalidate = function (Setting $setting) {
             Cache::forget('setting:'.$setting->key);
-            Cache::memo()->forget('settings:values');
+            self::forgetValues();
             if (str_starts_with($setting->key, 'theme_')) {
                 PublicTheme::forget();
             }
@@ -34,6 +34,11 @@ class Setting extends Model
         $values = Cache::memo()->remember('settings:values', 3600, fn () => static::query()->pluck('value', 'key')->all());
 
         return (string) ($values[$key] ?? $default);
+    }
+
+    public static function forgetValues(): void
+    {
+        Cache::memo()->forget('settings:values');
     }
 
     public static function putValue(string $key, ?string $value): void

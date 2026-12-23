@@ -1,0 +1,1 @@
+<section class="cm-section is-{{ $section['background'] }}" aria-label="Statistik"><div class="cm-container">@include('public.templates.corporate-modern.partials.statistics', ['items' => $section['items']])</div></section>
