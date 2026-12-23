@@ -8,8 +8,10 @@ $templateKey = \App\Support\PublicTemplate::current();
 $template = \App\Support\PublicTemplate::get($templateKey);
 $templatePreview = \App\Support\PublicTemplate::previewing();
 $publicTheme = \App\Support\PublicTemplate::colors();
-$logoUrl = \App\Support\Branding::logoUrl();
-$customLogo = (bool) (\App\Support\Branding::uploadedPath('logo_path') || Setting::valueFor('logo_url'));
+$customLogo = \App\Support\Branding::hasCustomLogo();
+$logoUrl = $customLogo ? \App\Support\Branding::logoUrl() : \App\Support\Branding::defaultMarkUrl();
+$contactCompany = Setting::valueFor('contact_company');
+$contactItems = \App\Support\ContactSettings::items();
 $headerLinks = Menu::links('header')->filter(fn ($link) => $link->parent_id === null && $link->url !== '/cari')->values();
 if ($headerLinks->isEmpty()) {
     $headerLinks = \App\Support\PublicNavigation::fallback();

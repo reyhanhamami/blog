@@ -17,7 +17,7 @@
             @include('public.templates.corporate-modern.partials.brand', ['loading' => 'lazy'])
             @if($footerTagline)<p>{{ $footerTagline }}</p>@endif
             @if($socialLinks->isNotEmpty())
-                <div class="cm-social" aria-label="Media sosial {{ $siteName }}">@foreach($socialLinks as $label => $url)<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a>@endforeach</div>
+                <div class="cm-social" aria-label="Media sosial {{ $siteName }}">@foreach($socialLinks as $label => $url)<a href="{{ $url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $label }}" title="{{ $label }}">@include('public.shared.icon', ['icon' => $label])</a>@endforeach</div>
             @endif
         </div>
         <nav aria-label="Navigasi footer"><strong>Navigasi</strong>
@@ -28,9 +28,13 @@
             <a wire:navigate href="{{ route('categories.index') }}">Kategori</a>
             <a wire:navigate href="{{ route('search') }}">Cari artikel</a>
         </nav>
-        @if($contactUrl)
-        <nav aria-label="Kontak"><strong>Kontak</strong><p>Ada pertanyaan atau ingin bekerja sama?</p><a href="{{ $contactUrl }}" class="cm-footer-contact" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif>Hubungi Kami</a></nav>
+        @if($contactItems || $contactCompany || $contactUrl)
+        <div class="cm-footer-contact"><strong>Kontak</strong>
+            @if($contactCompany)<p>{{ $contactCompany }}</p>@endif
+            @if($contactItems)@include('public.shared.contact-list')@endif
+            @if($contactUrl)<a href="{{ $contactUrl }}" class="cm-text-link" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif>Hubungi Kami <span aria-hidden="true">→</span></a>@endif
+        </div>
         @endif
-        <p class="cm-footer-bottom">© {{ date('Y') }} {{ $siteName }}. Semua hak dilindungi.</p>
     </div>
+    <div class="cm-copyright"><p class="cm-container">© {{ date('Y') }} {{ $contactCompany ?: $siteName }}. Hak cipta dilindungi.</p></div>
 </footer>

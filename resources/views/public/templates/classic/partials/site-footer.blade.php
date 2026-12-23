@@ -26,6 +26,7 @@
             @foreach($footerLinks as $link)<a href="{{ $link->url }}" @if(str_starts_with($link->url, '/') && ! str_starts_with($link->url, '//')) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif>{{ $link->label }}</a>@endforeach
             @if($contactUrl && ! $footerLinks->contains('url', $contactUrl))<a href="{{ $contactUrl }}" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif>Hubungi Kami</a>@endif
         </nav>
+        @if($contactItems || $contactCompany)<div class="public-footer-contact"><strong>{{ $contactCompany ?: 'Kontak' }}</strong>@include('public.shared.contact-list')</div>@endif
         <div class="public-footer-bottom"><span>© {{ date('Y') }} Besofton. Semua hak dilindungi.</span><span>Dibuat untuk berbagi insight yang berguna.</span></div>
     </div>
 </footer>

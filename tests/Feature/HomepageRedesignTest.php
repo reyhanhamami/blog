@@ -35,7 +35,7 @@ test('homepage renders real featured and latest articles and excludes unpublishe
         ->assertSee('Artikel Utama')->assertSee('Artikel Terbaru Nyata')
         ->assertSee('Strategi')->assertSee(route('post.show', 'utama'))
         ->assertSee('action="'.route('search').'"', false)
-        ->assertSee('/storage/logo.png')
+        ->assertSee('/images/brand/besofton-mark.webp')
         ->assertDontSee('Artikel Draf')->assertDontSee('Artikel Terjadwal')->assertDontSee('Artikel Noindex');
     $this->get(route('categories.index'))->assertOk()->assertSee('Strategi');
 });

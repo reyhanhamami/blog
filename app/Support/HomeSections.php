@@ -25,14 +25,20 @@ class HomeSections
 
     public const ICONS = [
         'check' => 'Centang', 'shield' => 'Perisai', 'users' => 'Komunitas', 'chart' => 'Grafik', 'book' => 'Buku',
-        'briefcase' => 'Bisnis', 'chat' => 'Percakapan', 'star' => 'Bintang',
+        'briefcase' => 'Bisnis', 'chat' => 'Percakapan', 'star' => 'Bintang', 'heart' => 'Hati', 'store' => 'Toko',
     ];
+
+    public const FOCUS = ['center' => 'Tengah', 'top' => 'Atas', 'bottom' => 'Bawah', 'left' => 'Kiri', 'right' => 'Kanan'];
+
+    /** Choices for select fields, by field type. */
+    public const OPTIONS = ['icon' => self::ICONS, 'focus' => self::FOCUS];
 
     /** Shared content fields: [label, maximum length, type]. */
     public const FIELDS = [
         'hero' => [
             'cta_label' => ['Label CTA utama', 60, 'text'], 'cta_url' => ['URL CTA utama', 2048, 'link'],
             'cta2_label' => ['Label CTA kedua', 60, 'text'], 'cta2_url' => ['URL CTA kedua', 2048, 'link'],
+            'image_focus' => ['Fokus gambar hero', 20, 'focus'],
         ],
         'about' => [
             'eyebrow' => ['Eyebrow', 80, 'text'], 'heading' => ['Judul', 160, 'text'], 'description' => ['Deskripsi', 1500, 'textarea'],
@@ -47,8 +53,8 @@ class HomeSections
 
     /** Repeating content: [maximum rows, first required field, fields]. */
     public const ITEMS = [
-        'benefits' => [4, ['text'], ['icon' => ['Ikon', 20, 'icon'], 'text' => ['Teks', 80, 'text']]],
-        'statistics' => [4, ['value', 'label'], ['value' => ['Angka', 20, 'text'], 'label' => ['Keterangan', 60, 'text']]],
+        'benefits' => [4, ['text'], ['icon' => ['Ikon', 20, 'icon'], 'text' => ['Judul', 80, 'text'], 'description' => ['Keterangan', 120, 'text']]],
+        'statistics' => [4, ['value', 'label'], ['icon' => ['Ikon', 20, 'icon'], 'value' => ['Angka', 20, 'text'], 'label' => ['Label', 60, 'text'], 'description' => ['Keterangan', 120, 'text']]],
         'events' => [6, ['title', 'date'], [
             'date' => ['Tanggal', 10, 'date'], 'title' => ['Judul acara', 160, 'text'], 'category' => ['Kategori', 60, 'text'], 'time' => ['Waktu', 60, 'text'],
             'location' => ['Lokasi', 160, 'text'], 'description' => ['Deskripsi', 300, 'textarea'], 'cta_label' => ['Label CTA', 60, 'text'], 'cta_url' => ['URL detail', 2048, 'link'],
@@ -207,7 +213,7 @@ class HomeSections
         return match ($type) {
             'link' => ['nullable', 'string', 'max:'.$maximum, 'regex:'.self::LINK_PATTERN],
             'image' => ['nullable', 'url:http,https', 'max:'.$maximum],
-            'icon' => ['nullable', Rule::in(array_keys(self::ICONS))],
+            'icon', 'focus' => ['nullable', Rule::in(array_keys(self::OPTIONS[$type]))],
             'date' => ['nullable', 'date_format:Y-m-d'],
             default => ['nullable', 'string', 'max:'.$maximum],
         };

@@ -5,7 +5,7 @@
 
     $editable = HomeSections::editableContent($templateKey);
     $notes = [
-        'hero' => 'Teks dan gambar hero diatur di Pengaturan > Homepage. Tombol di sini opsional; bila kosong dipakai Jelajahi Artikel dan Jalur Belajar.',
+        'hero' => 'Teks dan gambar hero diatur di Pengaturan > Homepage. Tombol di sini opsional; bila kosong dipakai Jelajahi Artikel dan Jalur Belajar. Fokus gambar menentukan bagian foto yang tetap terlihat saat gambar mengisi area hero.',
         'benefits' => 'Tampil di bawah tombol hero. Kosongkan semua baris untuk menyembunyikan.',
         'events' => 'Hanya acara hari ini dan mendatang yang tampil. Tanpa acara, section tidak ditampilkan.',
         'about' => 'Tampil setelah judul diisi.',

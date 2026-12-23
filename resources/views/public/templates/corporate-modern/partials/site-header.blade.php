@@ -9,8 +9,8 @@
         </nav>
         <div class="public-header-actions cm-header-actions">
             <a wire:navigate href="{{ route('search') }}" class="cm-search-link" aria-label="Cari artikel dan topik" @if(request()->routeIs('search')) aria-current="page" @endif><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg></a>
-            @include('public.shared.account-menu')
-            @if($contactUrl)<a href="{{ $contactUrl }}" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif class="cm-button cm-header-cta">Hubungi Kami</a>@endif
+            @if($contactUrl)<a href="{{ $contactUrl }}" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif class="cm-button is-outline cm-header-cta">Hubungi Kami</a>@endif
+            @include('public.shared.account-menu', ['loginIcon' => true])
         </div>
         <button type="button" class="public-menu-toggle" @click="open = !open" :aria-expanded="open.toString()" aria-controls="public-mobile-menu" :aria-label="open ? 'Tutup navigasi' : 'Buka navigasi'"><span></span><span></span><span></span></button>
     </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Branding;
+use App\Support\ContactSettings;
 use App\Support\HomeHeroSettings;
 use App\Support\PublicImage;
 use Illuminate\Http\Request;
@@ -28,10 +29,11 @@ class SettingsController extends Controller
         }
 
         $heroValues = HomeHeroSettings::rawValues();
+        $contactValues = ContactSettings::values();
         $logoUrl = Branding::logoUrl();
         $faviconUrl = Branding::faviconUrl();
 
-        return view('admin.settings', compact('values', 'logoUrl', 'faviconUrl', 'heroValues'));
+        return view('admin.settings', compact('values', 'logoUrl', 'faviconUrl', 'heroValues', 'contactValues'));
     }
 
     public function update(Request $request)
@@ -54,7 +56,7 @@ class SettingsController extends Controller
             'home_hero_black_label' => ['sometimes', 'nullable', 'string', 'max:150'],
             'home_hero_white_notes' => ['sometimes', 'nullable', 'string', 'max:500'],
             'home_hero_search_placeholder' => ['sometimes', 'required', 'string', 'max:120'],
-        ]);
+        ] + ContactSettings::rules(), ContactSettings::messages());
         if (array_key_exists('home_hero_white_notes', $data)) {
             $notes = HomeHeroSettings::lines($data['home_hero_white_notes'] ?? '');
             if (count($notes) > 4 || collect($notes)->contains(fn ($note) => mb_strlen($note) > 100)) {
@@ -99,7 +101,7 @@ class SettingsController extends Controller
                 foreach ($newPaths as $kind => $path) {
                     Setting::putValue($kind.'_path', $path);
                 }
-                foreach (array_keys(HomeHeroSettings::DEFAULTS) as $key) {
+                foreach ([...array_keys(HomeHeroSettings::DEFAULTS), ...array_keys(ContactSettings::FIELDS)] as $key) {
                     if (array_key_exists($key, $data)) {
                         Setting::putValue($key, $data[$key] ?? '');
                     }

@@ -8,7 +8,7 @@
 <div class="min-w-0">
     <label class="form-label" for="{{ $id }}">{{ $label }}</label>
     @if($type === 'textarea')<textarea class="form-input" id="{{ $id }}" name="{{ $input }}" rows="3" maxlength="{{ $maximum }}">{{ $current }}</textarea>
-    @elseif($type === 'icon')<select class="form-input" id="{{ $id }}" name="{{ $input }}">@foreach(\App\Support\HomeSections::ICONS as $icon => $iconLabel)<option value="{{ $icon }}" @selected($current === $icon)>{{ $iconLabel }}</option>@endforeach</select>
+    @elseif(isset(\App\Support\HomeSections::OPTIONS[$type]))<select class="form-input" id="{{ $id }}" name="{{ $input }}">@foreach(\App\Support\HomeSections::OPTIONS[$type] as $option => $optionLabel)<option value="{{ $option }}" @selected($current === $option)>{{ $optionLabel }}</option>@endforeach</select>
     @elseif($type === 'image')
         <div class="article-image-field" data-home-hero-image data-alt-input="{{ $id }}_alt">
             <div class="article-image-card"><img @if($current) src="{{ $current }}" @endif alt="Pratinjau gambar" data-home-image-preview @if(! $current) hidden @endif><span data-home-image-empty @if($current) hidden @endif>Belum ada gambar.</span></div>

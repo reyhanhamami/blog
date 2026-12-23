@@ -1,1 +1,1 @@
-<dl class="cm-statistics">@foreach($items as $statistic)<div><dt>{{ $statistic['label'] }}</dt><dd>{{ $statistic['value'] }}</dd></div>@endforeach</dl>
+<dl class="cm-statistics">@foreach($items as $statistic)<div class="cm-statistic">@if($statistic['icon'])<span class="cm-icon-circle">@include('public.shared.icon', ['icon' => $statistic['icon']])</span>@endif<dt>{{ $statistic['label'] }}</dt><dd>{{ $statistic['value'] }}</dd>@if($statistic['description'])<dd class="cm-statistic-note">{{ $statistic['description'] }}</dd>@endif</div>@endforeach</dl>

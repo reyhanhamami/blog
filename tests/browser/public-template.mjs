@@ -71,6 +71,13 @@ async function flow() {
     assert.equal(await preview.locator('[data-template-preview-banner]').count(), 0);
     await preview.close();
 
+    // Contact settings reach the public footer.
+    await page.locator('#contact').scrollIntoViewIfNeeded();
+    await page.locator('#contact').screenshot({ path: `${out}/contact-settings.png` });
+    await visit.goto('/');
+    assert.equal(await visit.locator('footer a[href^="https://wa.me/62"]').count(), 1);
+    assert.equal(await visit.locator('footer a[href^="tel:"]').count(), 1);
+
     // Activate, then restore the previous template.
     await page.getByRole('button', { name: 'Simpan dan Aktifkan Template' }).click();
     await page.getByRole('button', { name: 'Simpan dan aktifkan', exact: true }).click();
@@ -139,7 +146,7 @@ async function matrix(expected) {
                 if (document.querySelectorAll('h1').length !== 1) found.push('page needs one h1');
                 if (!document.querySelector('link[rel=canonical]') || !document.title || !document.querySelector('meta[name=description]')?.content) found.push('SEO metadata');
                 if (document.querySelectorAll('[data-visit-receipt]').length > 1) found.push('duplicate visit receipt');
-                for (const selector of ['.cm-header-inner', '.public-header-inner', '.cm-section-heading', '.cm-actions', '.cm-footer-inner']) for (const row of document.querySelectorAll(selector)) {
+                for (const selector of ['.cm-header-inner', '.cm-header-actions', '.cm-event', '.cm-cta', '.public-header-inner', '.public-footer-inner', '.cm-section-heading', '.cm-actions', '.cm-footer-inner']) for (const row of document.querySelectorAll(selector)) {
                     const boxes = [...row.children].filter(shown).map(node => node.getBoundingClientRect());
                     if (boxes.some((a, i) => boxes.slice(i + 1).some(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1))) found.push(`overlap in ${selector}`);
                 }

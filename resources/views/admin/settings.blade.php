@@ -3,7 +3,7 @@
 @section('content')
 <h1 class="text-3xl font-bold">Pengaturan</h1>
 <p class="mt-2 text-sm text-slate-500">Identitas, homepage, dan metadata default Besofton Insights.</p>
-<nav class="mt-4 flex flex-wrap gap-4 text-sm text-indigo-700" aria-label="Bagian pengaturan"><a href="#branding">Branding</a><a href="#homepage">Homepage</a>@can('settings.manage')@if(auth()->user()->role === 'superadmin')<a href="#public-template">Template Website</a>@endif<a href="#public-theme">Tampilan Website</a>@endcan<a href="#general">Umum & SEO</a></nav>
+<nav class="mt-4 flex flex-wrap gap-4 text-sm text-indigo-700" aria-label="Bagian pengaturan"><a href="#branding">Branding</a><a href="#homepage">Homepage</a><a href="#contact">Informasi Kontak</a>@can('settings.manage')@if(auth()->user()->role === 'superadmin')<a href="#public-template">Template Website</a>@endif<a href="#public-theme">Tampilan Website</a>@endcan<a href="#general">Umum & SEO</a></nav>
 
 @can('settings.manage')
 <form action="{{ route('admin.settings.update') }}" method="post" enctype="multipart/form-data" class="mt-6 max-w-4xl space-y-6">
@@ -43,6 +43,20 @@
 
     @include('admin.settings-homepage')
 
+    <section class="card space-y-5" id="contact">
+        <div><h2 class="text-xl font-semibold">Informasi Kontak</h2><p class="mt-1 text-sm text-slate-500">Tampil di footer website. Semua isian opsional; yang kosong tidak ditampilkan.</p></div>
+        <div class="grid gap-5 md:grid-cols-2">
+            @foreach(\App\Support\ContactSettings::FIELDS as $key => [$label, $maximum, $help])
+                <div class="min-w-0 {{ in_array($key, ['contact_address', 'contact_maps_url'], true) ? 'md:col-span-2' : '' }}"><label class="form-label" for="{{ $key }}">{{ $label }}</label>
+                    @if($key === 'contact_address')<textarea class="form-input" id="{{ $key }}" name="{{ $key }}" rows="3" maxlength="{{ $maximum }}">{{ old($key, $contactValues[$key]) }}</textarea>
+                    @else<input class="form-input" id="{{ $key }}" name="{{ $key }}" type="{{ ['contact_phone' => 'tel', 'contact_whatsapp' => 'tel', 'contact_email' => 'email', 'contact_maps_url' => 'url'][$key] ?? 'text' }}" maxlength="{{ $maximum }}" value="{{ old($key, $contactValues[$key]) }}" @if($help) aria-describedby="{{ $key }}-help" @endif>@endif
+                    @if($help)<p class="mt-1 text-xs text-slate-500" id="{{ $key }}-help">{{ $help }}</p>@endif
+                    @error($key)<p class="error" role="alert">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
+        </div>
+    </section>
+
     <section class="card space-y-5" id="general">
         @foreach(\App\Http\Controllers\Admin\SettingsController::FIELDS as $key => $label)
             @continue(in_array($key, ['logo_url', 'favicon_url']))
@@ -62,6 +76,7 @@
     <div><strong class="text-sm">Logo</strong><img src="{{ $logoUrl }}" alt="Logo saat ini" class="mt-2 h-24 max-w-full object-contain"></div>
     <div><strong class="text-sm">Favicon</strong><img src="{{ $faviconUrl }}" alt="Favicon saat ini" class="mt-2 h-16 w-16 object-contain"></div>
     @foreach(\App\Http\Controllers\Admin\SettingsController::FIELDS as $key => $label)<div><strong class="text-sm">{{ $label }}</strong><p class="text-sm text-slate-600">{{ $values[$key] ?: '—' }}</p></div>@endforeach
+    @foreach(\App\Support\ContactSettings::FIELDS as $key => [$label])<div><strong class="text-sm">{{ $label }}</strong><p class="whitespace-pre-line text-sm text-slate-600">{{ $contactValues[$key] ?: '—' }}</p></div>@endforeach
 </div>
 @endcan
 @endsection

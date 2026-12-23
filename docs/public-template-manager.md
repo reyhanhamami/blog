@@ -54,14 +54,16 @@ Pemetaan palet Corporate Modern:
 | --- | --- | --- |
 | Primary, Link | `primary`, `button-bg`, `accent`, `eyebrow`, `focus`, `link` | `#00795b` |
 | Primary Hover | `primary-hover`, `link-hover` | `#00664d` |
-| Secondary, Footer | `secondary`, `footer-bg` | `#005c45` |
-| Secondary Text, Footer Text | `on-secondary`, `footer-text`, `button-text` | `#ffffff` |
-| Background, Header | `background`, `header-bg` | `#ffffff` |
-| Surface | `surface` | `#f8faf9` |
+| Secondary, bar copyright | `secondary` | `#005c45` |
+| Secondary Text | `on-secondary`, `button-text` | `#ffffff` |
+| Background, Header, Surface, Footer | `background`, `header-bg`, `surface`, `footer-bg` | `#ffffff` |
+| Footer Text | `footer-text` | `#374151` |
 | Soft Background | `surface-alt` | `#ecfdf5` |
 | Heading | `heading`, `header-text` | `#111827` |
 | Body / Muted Text | `text` / `text-muted` | `#374151` / `#64748b` |
 | Border | `border` | `#e2e8f0` |
+
+Sejak versi 1.1.0 kartu dan footer berwarna putih mengikuti desain referensi; hijau tua dipakai untuk bar copyright. Warna Corporate Modern yang sudah pernah disimpan tidak ditimpa: gunakan **Default template** di editor untuk memuat palet baru.
 
 Newsletter memakai `footer-cta-bg` `#00664d` dan `footer-cta-accent` `#a7f3d0`. `input-border` `#7c8b9d` dipilih agar batas input memenuhi kontras 3:1. Semua pasangan kontras default Corporate Modern memenuhi target yang ditampilkan editor; ini dijaga oleh test.
 
@@ -75,12 +77,21 @@ Buka **Section homepage** pada kartu template.
 
 - **Per template** (`template_sections_{key}`): tampil, urutan, latar, judul, deskripsi, dan label tautan section daftar.
 - **Bersama** (`public_home_content`): CTA hero, benefit, agenda, tentang, statistik, dan call to action.
-- Teks dan gambar hero tetap di Pengaturan > Homepage.
+- Teks dan gambar hero tetap di Pengaturan > Homepage. **Fokus gambar hero** menentukan bagian foto yang dipertahankan saat gambar mengisi area hero.
+- Benefit dan statistik dapat memiliki ikon dan keterangan opsional.
 - Header CTA muncul dari `contact_url` atau halaman `contact` yang terbit.
 
 Section tanpa isi tidak ditampilkan; tidak ada data contoh bawaan. Agenda yang sudah lewat (zona Asia/Jakarta) disembunyikan otomatis. Statistik menyatu dengan section Tentang bila section itu tampil. Classic mendukung kategori, unggulan, dan terbaru; section lain disimpan tetapi tidak dirender.
 
 URL CTA hanya menerima path internal (`/kelas`) atau `http/https`. Gambar hanya menerima `http/https`.
+
+## Informasi kontak
+
+`/admin/settings` bagian **Informasi Kontak** (izin `settings.manage`) menyimpan `contact_company`, `contact_address`, `contact_phone`, `contact_whatsapp`, `contact_email`, `contact_hours`, dan `contact_maps_url` di tabel `settings`. Semua opsional dan hanya yang terisi yang tampil di footer kedua template. `App\Support\ContactSettings` memvalidasi dan membentuk tautan `tel:`, `mailto:`, `wa.me`, serta Google Maps. Nomor WhatsApp yang diawali `0` dianggap nomor Indonesia (`62`). URL peta hanya menerima domain Google Maps dengan https.
+
+## Logo
+
+Logo khusus (upload atau URL) dipakai oleh kedua template. Tanpa logo khusus, website memakai `public/images/brand/besofton-mark.webp` di samping nama brand. Berkas ini ikut di repository, berbeda dengan `storage/app/public/logo.png` yang tidak ada di server baru.
 
 ## Preview
 
@@ -149,5 +160,6 @@ Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah ko
 
 - `public.css` dimuat oleh semua template karena halaman bersama memakainya; Corporate Modern menambah satu stylesheet.
 - Agenda adalah daftar maksimal enam item, bukan modul event.
-- Alamat, telepon, dan email belum ada di pengaturan website, sehingga kolom Kontak hanya menampilkan tautan kontak.
+- URL media sosial dan `contact_url` belum memiliki form di CMS; nilainya hanya dibaca dari tabel `settings`.
+- Hero mengisi area dengan `object-fit: cover`, jadi foto dengan objek di tepi tetap bisa terpotong; atur Fokus gambar atau gunakan foto landscape.
 - Font memakai Google Fonts, sama seperti sebelumnya, dengan fallback Arial.

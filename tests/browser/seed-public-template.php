@@ -15,7 +15,7 @@ require __DIR__.'/seed-public-theme.php';
 Artisan::call('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
 
 $base = rtrim(config('app.url'), '/');
-$images = array_map(fn ($name) => $base.'/images/'.$name, ['carousel/carousel-01.png', 'carousel/carousel-02.png', 'carousel/carousel-03.png', 'carousel/carousel-04.png', 'cards/card-01.jpg', 'cards/card-02.jpg', 'cards/card-03.jpg']);
+$images = array_map(fn ($name) => $base.'/images/'.$name, ['grid-image/image-03.png', 'grid-image/image-02.png', 'cards/card-03.jpg', 'grid-image/image-05.png', 'cards/card-02.jpg', 'grid-image/image-04.png', 'grid-image/image-06.png', 'carousel/carousel-02.png']);
 foreach (['Menyusun kalender konten yang realistis', 'Mengukur dampak artikel tanpa alat mahal', 'Cara tim kecil memulai otomasi', 'Membaca data pengunjung dengan sederhana', 'Merapikan struktur website perusahaan'] as $number => $title) {
     Post::updateOrCreate(['slug' => 'template-qa-'.$number], ['title' => $title, 'excerpt' => 'Ringkasan contoh untuk memeriksa susunan kartu artikel pada berbagai ukuran layar.', 'content' => '<h2>Pembuka</h2><p>Isi artikel QA.</p>', 'category_id' => Category::orderBy('id')->skip($number % 3)->value('id'), 'status' => 'published', 'published_at' => now()->subDay()]);
 }
@@ -34,18 +34,21 @@ foreach ([
     'home_hero_description' => 'Artikel, panduan, dan kelas praktis dari tim Besofton untuk membantu Anda mengambil langkah berikutnya.',
     'home_hero_image' => $images[0], 'home_hero_image_alt' => 'Pemandangan contoh untuk QA', 'instagram_url' => 'https://instagram.com/example', 'linkedin_url' => 'https://linkedin.com/company/example',
     'contact_url' => '/contact',
+    // Reserved example values; no real organisation is represented.
+    'contact_company' => 'Contoh Organisasi QA', 'contact_address' => "Jalan Contoh No. 1\nKota Contoh 00000", 'contact_phone' => '021 0000 0000', 'contact_whatsapp' => '0800 0000 0000',
+    'contact_email' => 'halo@example.test', 'contact_hours' => 'Senin–Jumat, 09.00–17.00', 'contact_maps_url' => 'https://maps.google.com/?q=0,0',
 ] as $key => $value) {
     Setting::putValue($key, $value);
 }
 // QA content only: production starts with these sections empty and hidden.
 Setting::putValue(HomeSections::CONTENT_KEY, json_encode([
-    'benefits' => ['items' => [['icon' => 'book', 'text' => 'Materi praktis'], ['icon' => 'users', 'text' => 'Untuk semua tim'], ['icon' => 'chart', 'text' => 'Fokus pada hasil']]],
+    'benefits' => ['items' => [['icon' => 'book', 'text' => 'Materi praktis', 'description' => 'Panduan singkat yang bisa langsung dicoba'], ['icon' => 'users', 'text' => 'Untuk semua tim', 'description' => 'Bahasa sederhana tanpa istilah rumit'], ['icon' => 'chart', 'text' => 'Fokus pada hasil', 'description' => 'Setiap langkah punya ukuran yang jelas']]],
     'events' => ['items' => [
         ['date' => now()->addDays(9)->toDateString(), 'title' => 'Contoh acara: Kelas dasar AI untuk tim', 'category' => 'Kelas', 'time' => '09.00–12.00 WIB', 'location' => 'Daring', 'description' => 'Data QA untuk memeriksa susunan agenda.', 'cta_label' => 'Lihat detail', 'cta_url' => '/kelas'],
         ['date' => now()->addDays(23)->toDateString(), 'title' => 'Contoh acara: Diskusi strategi konten', 'category' => 'Diskusi', 'time' => '14.00 WIB', 'location' => 'Jakarta', 'description' => 'Data QA kedua.', 'cta_label' => '', 'cta_url' => '/topik'],
     ]],
     'about' => ['eyebrow' => 'Tentang kami', 'heading' => 'Mitra belajar untuk pertumbuhan digital', 'description' => 'Kami menulis dan mengajarkan hal yang kami praktikkan sendiri, dengan bahasa yang mudah diikuti.', 'image' => $images[1], 'image_alt' => 'Gambar contoh untuk QA', 'cta_label' => 'Tentang Besofton', 'cta_url' => '/about'],
-    'statistics' => ['items' => [['value' => '12', 'label' => 'Contoh angka QA'], ['value' => '34', 'label' => 'Contoh angka kedua']]],
+    'statistics' => ['items' => [['icon' => 'users', 'value' => '12', 'label' => 'Contoh angka QA', 'description' => 'Keterangan contoh untuk statistik'], ['icon' => 'store', 'value' => '34', 'label' => 'Contoh angka kedua', 'description' => 'Keterangan contoh lainnya']]],
     'cta' => ['icon' => 'chat', 'heading' => 'Siap memulai langkah berikutnya?', 'description' => 'Ceritakan kebutuhan Anda dan kami bantu mencari arah yang tepat.', 'cta_label' => 'Hubungi Kami', 'cta_url' => '/contact'],
 ]));
 echo "Public template fixture ready.\n";

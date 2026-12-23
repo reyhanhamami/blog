@@ -10,7 +10,21 @@ class Branding
 {
     public static function logoUrl(): string
     {
-        return self::url('logo_path', 'logo_url', Storage::disk('public')->url('logo.png'));
+        // storage/app/public is not versioned, so a fresh server may not have logo.png.
+        $default = Storage::disk('public')->exists('logo.png') ? Storage::disk('public')->url('logo.png') : self::defaultMarkUrl();
+
+        return self::url('logo_path', 'logo_url', $default);
+    }
+
+    /** Bundled symbol shown beside the brand text while no custom logo is set. */
+    public static function defaultMarkUrl(): string
+    {
+        return asset('images/brand/besofton-mark.webp');
+    }
+
+    public static function hasCustomLogo(): bool
+    {
+        return self::uploadedPath('logo_path') !== null || Setting::valueFor('logo_url') !== '';
     }
 
     public static function faviconUrl(): string

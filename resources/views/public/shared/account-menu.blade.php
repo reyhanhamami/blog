@@ -22,5 +22,5 @@
         </div>
     </div>
 @else
-    <a wire:navigate href="{{ route('login') }}" class="public-account-link public-login-link">Masuk <span aria-hidden="true">&rarr;</span></a>
+    <a wire:navigate href="{{ route('login') }}" class="public-account-link public-login-link">@includeWhen($loginIcon ?? false, 'public.shared.icon', ['icon' => 'user'])Masuk <span aria-hidden="true">&rarr;</span></a>
 @endauth
