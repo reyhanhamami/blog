@@ -1,5 +1,7 @@
 # Deploy ke cPanel
 
+> Panduan umum untuk semua website ada di [docs/deployment](deployment/README.md). Dokumen ini adalah catatan instalasi pertama (blog.besofton.id) dan riwayat rilisnya.
+
 1. Siapkan PHP 8.3+ dan MySQL/MariaDB. Buat database serta pengguna dengan izin pada database tersebut.
 2. Di mesin development, jalankan `composer install --no-dev --optimize-autoloader` dan `npm ci && npm run build`. Unggah kode, folder `vendor`, dan `public/build` melalui File Manager/FTP.
 3. Arahkan document root subdomain `blog.besofton.id` ke folder `public` aplikasi. Simpan `.env` di akar aplikasi, bukan di document root.
@@ -7,7 +9,7 @@
 5. Jalankan migration dan seeder melalui Git Version Control cPanel sesuai langkah di bawah. `.cpanel.yml` menjalankan perintah server secara otomatis; akun hosting tidak harus menyediakan Terminal. Jangan membuka endpoint web untuk menjalankan migration.
 6. Pastikan `storage`, `bootstrap/cache`, dan `public/uploads` dapat ditulis proses PHP. Aset media memakai folder publik langsung; tidak memerlukan `storage:link`.
 7. Tambahkan cPanel Cron Job setiap menit: `* * * * * /usr/local/bin/php /home/USERNAME/PATH/artisan schedule:run >> /dev/null 2>&1`. Sesuaikan path PHP dan aplikasi dengan akun hosting.
-8. Login `/admin/login` dan ganti password seed sebelum mengumumkan situs. Periksa `/sitemap.xml`, `/robots.txt`, `/feed.xml`, dan satu artikel terbit. `/robots.txt` dibuat oleh route dan memakai `APP_URL` untuk sitemap; staging/lokal dengan `APP_ENV` selain `production` menolak crawling.
+8. Isi `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` sebelum seeding pertama, lalu login di `/admin/login` dan hapus keduanya dari `.env`. Periksa `/sitemap.xml`, `/robots.txt`, `/feed.xml`, dan satu artikel terbit. `/robots.txt` dibuat oleh route dan memakai `APP_URL` untuk sitemap; staging/lokal dengan `APP_ENV` selain `production` menolak crawling.
 
 ## Git Version Control tanpa Terminal
 
@@ -22,6 +24,7 @@
    optimize:clear
    config:cache
    view:cache
+   deployment:check
    ```
 
    `config:clear` harus mendahului migration/seeder supaya key konfigurasi baru tidak tertutup cache dari deploy sebelumnya. Cache dibuat kembali setelah migration berhasil. `set -e` menghentikan skrip ketika suatu perintah gagal. Seeder tema memakai `firstOrCreate`, sehingga nilai custom yang sudah ada tetap dipertahankan.

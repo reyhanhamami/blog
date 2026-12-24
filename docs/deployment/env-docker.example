@@ -1,0 +1,53 @@
+# VPS dengan Docker Compose. Salin ke .env di folder project, lalu isi nilai kosong.
+# Nama brand, logo, warna, dan template diatur di CMS, bukan di sini.
+APP_NAME="Nama Website"
+APP_ENV=production
+# docker compose run --rm --no-deps app php artisan key:generate --show
+APP_KEY=
+APP_DEBUG=false
+APP_URL=https://www.contoh.id
+APP_LOCALE=id
+APP_TIMEZONE=Asia/Jakarta
+
+LOG_CHANNEL=stack
+LOG_STACK=daily
+LOG_LEVEL=warning
+
+# "db" adalah nama service di docker-compose.yml.
+DB_CONNECTION=mariadb
+DB_HOST=db
+DB_PORT=3306
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+DB_ROOT_PASSWORD=
+DB_ENGINE=InnoDB
+
+CACHE_STORE=database
+SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
+QUEUE_CONNECTION=database
+FILESYSTEM_DISK=local
+
+# Port container hanya terbuka di 127.0.0.1, jadi satu-satunya jalan masuk adalah Nginx di host.
+TRUSTED_PROXIES=*
+
+MAIL_MAILER=smtp
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
+MAIL_FROM_NAME="${APP_NAME}"
+
+# Hanya untuk seeding pertama; hapus setelah login. Alternatif: php artisan admin:create EMAIL
+SEED_ADMIN_EMAIL=
+SEED_ADMIN_PASSWORD=
+
+# Hanya bila satu VPS menjalankan lebih dari satu website. Jangan diubah setelah instalasi:
+# nama project menentukan nama volume.
+# COMPOSE_PROJECT_NAME=klien-b
+# APP_IMAGE=klien-b-app:production
+# WEB_IMAGE=klien-b-web:production
+# WEB_PORT=8096
+# DB_HOST_PORT=3309

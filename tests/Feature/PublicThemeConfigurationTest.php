@@ -211,6 +211,6 @@ test('cPanel tasks clear stale configuration before seeding and rebuild caches a
     expect($tasks[0])->toBe('set -e');
     $commands = array_values(array_filter($tasks, fn ($task) => str_contains($task, '/artisan"')));
     $actions = array_map(fn ($task) => explode('/artisan" ', $task, 2)[1], $commands);
-    expect($actions)->toBe(['config:clear', 'migrate --force --seed', 'optimize:clear', 'config:cache', 'view:cache']);
+    expect($actions)->toBe(['config:clear', 'migrate --force --seed', 'optimize:clear', 'config:cache', 'view:cache', 'deployment:check']);
     expect(implode("\n", $tasks))->not->toContain('migrate:fresh', 'db:wipe', 'DemoSeeder');
 });

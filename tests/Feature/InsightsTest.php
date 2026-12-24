@@ -23,11 +23,12 @@ function publishedPost(array $attributes = []): Post
 }
 
 test('seeded administrator can log in and password is hashed', function () {
+    config(['install.admin_email' => 'pemilik@example.test', 'install.admin_password' => 'rahasia-uji-panjang']);
     $this->seed();
-    $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+    $admin = User::where('email', 'pemilik@example.test')->firstOrFail();
     expect($admin->role)->toBe('superadmin');
-    expect(Hash::check('asddsa123', $admin->password))->toBeTrue();
-    $this->post('/admin/login', ['email' => 'admin@gmail.com', 'password' => 'asddsa123'])->assertRedirect('/admin');
+    expect(Hash::check('rahasia-uji-panjang', $admin->password))->toBeTrue();
+    $this->post('/admin/login', ['email' => 'pemilik@example.test', 'password' => 'rahasia-uji-panjang'])->assertRedirect('/admin');
 });
 
 test('invalid password and reader CMS access are rejected', function () {

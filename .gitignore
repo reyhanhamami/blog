@@ -24,4 +24,8 @@ Thumbs.db
 
 /.composer-cache
 /.npm-cache
-/public/uploads
+/public/uploads/*
+!/public/uploads/.htaccess
+/bootstrap/public-path.php
+/.cpanel.env
+/release

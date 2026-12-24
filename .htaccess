@@ -1,0 +1,11 @@
+# Safety net for hosts where this folder sits inside public_html.
+# The document root must be public/; everything else here is private.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?!public/) - [F,L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</IfModule>

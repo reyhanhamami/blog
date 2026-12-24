@@ -9,3 +9,16 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Not needed on a server; keeps scripts/build-release.php packages small.
+/tests export-ignore
+/scripts export-ignore
+/docker export-ignore
+/Dockerfile export-ignore
+/docker-compose.yml export-ignore
+/.dockerignore export-ignore
+/phpunit.xml export-ignore
+/pnpm-lock.yaml export-ignore
+/pnpm-workspace.yaml export-ignore
+/tailadmin-laravel.png export-ignore
+/.editorconfig export-ignore

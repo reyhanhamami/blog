@@ -1,13 +1,15 @@
 name: kgninstitute-blog
 
 x-app-common: &app-common
-  image: kgninstitute-blog-app:production
+  image: ${APP_IMAGE:-kgninstitute-blog-app:production}
   restart: unless-stopped
   env_file:
     - .env
   working_dir: /var/www/html
   volumes:
     - blog_storage:/var/www/html/storage
+    # Media, logos and favicons. A new volume takes its owner (www-data) from the image.
+    - blog_uploads:/var/www/html/public/uploads
   networks:
     - blog_network
   depends_on:
@@ -37,16 +39,23 @@ services:
   # NGINX WEB SERVER
   # ==========================================
   web:
-    image: kgninstitute-blog-web:production
+    image: ${WEB_IMAGE:-kgninstitute-blog-web:production}
     build:
       context: .
       dockerfile: Dockerfile
       target: web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8095:80"
+      - "127.0.0.1:${WEB_PORT:-8095}:80"
     volumes:
       - blog_storage:/var/www/html/storage:ro
+      # nocopy: only the app container may initialise the volume and its owner.
+      - type: volume
+        source: blog_uploads
+        target: /var/www/html/public/uploads
+        read_only: true
+        volume:
+          nocopy: true
     depends_on:
       - app
     networks:
@@ -64,7 +73,7 @@ services:
     image: mariadb:10.11
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3308:3306"
+      - "127.0.0.1:${DB_HOST_PORT:-3308}:3306"
     environment:
       MARIADB_DATABASE: ${DB_DATABASE:?DB_DATABASE required}
       MARIADB_USER: ${DB_USERNAME:?DB_USERNAME required}
@@ -117,4 +126,5 @@ networks:
 
 volumes:
   blog_storage:
+  blog_uploads:
   blog_database:

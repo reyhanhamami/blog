@@ -192,6 +192,8 @@ Controller, database, dan Template Manager tidak perlu diubah.
 
 ## Deployment
 
+Panduan lengkap: [docs/deployment](deployment/README.md). Upload di Docker tersimpan di volume `blog_uploads`.
+
 Build Vite sudah mencakup semua template; mengganti template tidak memerlukan build, Node, Redis, atau perubahan Nginx/SSL.
 
 - **Docker**: build image seperti biasa, lalu jalankan `php artisan optimize:clear`, `config:cache`, dan `view:cache` di container.
@@ -220,7 +222,6 @@ Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah ko
 
 ## Batasan
 
-- **Docker dan upload:** logo, favicon, dan media disimpan di `public/uploads`. Pada `Dockerfile` dan `docker-compose.yml` saat ini folder itu tidak dimiliki `www-data`, tidak memakai volume, dan tidak dibagi ke container `web`. Sebelum production di Docker, siapkan volume bersama untuk `/var/www/html/public/uploads` di `app` (dapat ditulis `www-data`) dan `web` (baca saja). cPanel tidak terpengaruh.
 - `public.css` dimuat oleh semua template karena halaman bersama memakainya; Corporate Modern menambah satu stylesheet.
 - Agenda adalah daftar maksimal enam item, bukan modul event.
 - Istilah umum seperti "Insights" pada menu bawaan dan beberapa judul halaman bukan nama brand; menu dapat diubah di halaman Menu.

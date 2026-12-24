@@ -26,7 +26,9 @@ npm run build
 php artisan serve
 ```
 
-CMS: `/admin/login`. Akun seed awal: **admin@gmail.com / asddsa123**, role `superadmin`. Ganti password sebelum produksi. Seeder hanya membuat akun jika belum ada, sehingga menjalankannya lagi tidak mengembalikan password yang sudah diganti.
+CMS: `/admin/login`. Tidak ada akun atau password bawaan. Buat Superadmin dengan `php artisan admin:create EMAIL`, atau isi `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env` sebelum `db:seed` pertama. Seeder mengisi konten awal hanya pada instalasi baru.
+
+Deployment (Docker, cPanel, ZIP): [docs/deployment](docs/deployment/README.md).
 
 ### Data contoh development
 

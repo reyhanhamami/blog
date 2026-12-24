@@ -13,6 +13,14 @@ public/hot
 public/build
 public/storage
 
+# Client media and local working files must never enter an image.
+public/uploads/*
+!public/uploads/.htaccess
+storage/app/*
+bootstrap/public-path.php
+.cpanel.env
+release
+
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*

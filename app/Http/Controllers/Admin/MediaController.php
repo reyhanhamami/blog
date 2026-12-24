@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseLesson;
 use App\Models\Media;
+use App\Models\Page;
 use App\Models\Post;
+use App\Models\Setting;
 use App\Support\PublicImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -82,12 +85,18 @@ class MediaController extends Controller
     public function destroy(Media $media)
     {
         Gate::authorize('manage-content');
-        if (Post::withTrashed()->whereIn('featured_image', [$media->url, '/'.$media->path, $media->path])->orWhere('content', 'like', '%'.$media->path.'%')->exists()) {
+        $match = '%'.$media->path.'%';
+        if (Post::withTrashed()->where(fn ($query) => $query->where('featured_image', 'like', $match)->orWhere('og_image', 'like', $match)->orWhere('content', 'like', $match))->exists()) {
             return back()->with('error', 'Gambar masih digunakan artikel.');
         }
+        // Hero, about, sharing image and other settings of every template, active or not.
+        if (Setting::where('value', 'like', $match)->exists() || Page::where('content', 'like', $match)->exists() || CourseLesson::where('content', 'like', $match)->exists()) {
+            return back()->with('error', 'Gambar masih digunakan pengaturan website, halaman, atau pelajaran.');
+        }
         // Library entries may point at shared site assets; only uploaded files belong to this controller.
-        if (Str::startsWith($media->path, 'uploads/')) {
-            File::delete(public_path($media->path));
+        // localPath() resolves the real path, so nothing outside public/uploads can be removed.
+        if ($file = PublicImage::localPath('/'.$media->path)) {
+            File::delete($file);
         }
         $media->delete();
 

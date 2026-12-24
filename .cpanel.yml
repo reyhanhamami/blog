@@ -1,10 +1,19 @@
 ---
+# Server-specific paths belong in an untracked file, never here. Either .cpanel.env in this
+# repository folder or ~/.blog-deploy.env may contain, for example:
+#   export APPPATH=/home/USER/application
+#   export PHPBIN=/opt/cpanel/ea-php84/root/usr/bin/php
+# The defaults below keep the first existing installation working unchanged.
 deployment:
   tasks:
     - set -e
-    - export APPPATH=/home/zfoeasqc/public_html/blog
-    - /opt/cpanel/ea-php84/root/usr/bin/php "$APPPATH/artisan" config:clear
-    - /opt/cpanel/ea-php84/root/usr/bin/php "$APPPATH/artisan" migrate --force --seed
-    - /opt/cpanel/ea-php84/root/usr/bin/php "$APPPATH/artisan" optimize:clear
-    - /opt/cpanel/ea-php84/root/usr/bin/php "$APPPATH/artisan" config:cache
-    - /opt/cpanel/ea-php84/root/usr/bin/php "$APPPATH/artisan" view:cache
+    - if [ -f "$HOME/.blog-deploy.env" ]; then . "$HOME/.blog-deploy.env"; fi
+    - if [ -f ./.cpanel.env ]; then . ./.cpanel.env; fi
+    - export APPPATH="${APPPATH:-/home/zfoeasqc/public_html/blog}"
+    - export PHPBIN="${PHPBIN:-/opt/cpanel/ea-php84/root/usr/bin/php}"
+    - $PHPBIN "$APPPATH/artisan" config:clear
+    - $PHPBIN "$APPPATH/artisan" migrate --force --seed
+    - $PHPBIN "$APPPATH/artisan" optimize:clear
+    - $PHPBIN "$APPPATH/artisan" config:cache
+    - $PHPBIN "$APPPATH/artisan" view:cache
+    - $PHPBIN "$APPPATH/artisan" deployment:check

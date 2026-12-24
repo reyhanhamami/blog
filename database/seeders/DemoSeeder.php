@@ -23,12 +23,17 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 /** Explicit, small sample dataset. Never called by the production core seeder. */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo accounts use a password published in the README.
+        if (app()->environment('production')) {
+            throw new RuntimeException('DemoSeeder tidak boleh dijalankan di production.');
+        }
         $this->call(DatabaseSeeder::class);
 
         DB::transaction(function () {

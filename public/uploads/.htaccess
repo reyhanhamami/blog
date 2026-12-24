@@ -1,0 +1,16 @@
+# Uploaded files are data. Nothing here may run on the server or act as a page.
+<FilesMatch "(?i)\.(?:php[0-9]*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|asp|aspx|jsp|s?html?|xhtml|m?js)(?:\.|$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    <FilesMatch "(?i)\.svgz?$">
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
+</IfModule>

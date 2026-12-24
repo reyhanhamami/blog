@@ -65,6 +65,14 @@ class PublicImage
         return new HtmlString($dimensions ? 'width="'.$dimensions[0].'" height="'.$dimensions[1].'"' : ($width && $height ? 'width="'.$width.'" height="'.$height.'"' : ''));
     }
 
+    /** tempnam() creates 0600 files, which a web server running as another user cannot read. */
+    private static function makeReadable(string $path): void
+    {
+        if ((fileperms($path) & 0044) !== 0044) {
+            @chmod($path, 0644);
+        }
+    }
+
     public function optimize(string $path): int
     {
         if (! function_exists('imagewebp') || ! function_exists('imagecreatefromstring')) {
@@ -100,6 +108,8 @@ class PublicImage
                 }
                 $destination = public_path(self::variant($path, $width));
                 if (is_file($destination)) {
+                    self::makeReadable($destination);
+
                     continue;
                 }
                 $source ??= @imagecreatefromstring(file_get_contents($path));
@@ -118,6 +128,7 @@ class PublicImage
                 try {
                     if (imagewebp($image, $temporary, 82) && filesize($temporary) > 0 && filesize($temporary) < filesize($path)) {
                         if (rename($temporary, $destination)) {
+                            self::makeReadable($destination);
                             $written++;
                         }
                     }

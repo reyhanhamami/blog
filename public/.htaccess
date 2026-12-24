@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Never execute anything from the upload folder, even if its own .htaccess is missing.
+    RewriteRule ^uploads/.*\.(?:php[0-9]*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|asp|aspx|jsp|s?html?|xhtml|m?js)(?:\.|/|$) - [F,NC,L]
+    RewriteRule (?:^|/)\.(?!well-known(?:/|$)) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

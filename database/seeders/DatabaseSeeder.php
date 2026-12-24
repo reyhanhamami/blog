@@ -6,26 +6,21 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\AdminAccount;
 use App\Support\PermissionCatalog;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         PermissionCatalog::seedDefaults();
-        $admin = User::firstOrNew(['email' => env('SEED_ADMIN_EMAIL', 'admin@gmail.com')]);
-        if (! $admin->exists) {
-            $values = [
-                'name' => 'Besofton Admin', 'role' => 'superadmin',
-                'password' => Hash::make(env('SEED_DEFAULT_PASSWORD', 'asddsa123')),
-            ];
-            if (Schema::hasColumn('users', 'mobile_phone')) {
-                $values['mobile_phone'] = '';
-            }
-            $admin->forceFill($values)->save();
+        $this->createFirstAdmin();
+
+        // cPanel runs this seeder on every deployment. Starter content belongs to a new installation only:
+        // pages, menu items or settings an admin removed must not come back.
+        if (Setting::query()->whereKey('site_name')->exists()) {
+            return;
         }
         foreach ([
             'site_name' => 'Besofton Insights',
@@ -50,5 +45,25 @@ class DatabaseSeeder extends Seeder
         $this->call(HeaderNavigationSeeder::class);
         $this->call(HomepageSettingsSeeder::class);
         $this->call(PublicThemeSettingsSeeder::class);
+    }
+
+    private function createFirstAdmin(): void
+    {
+        if (User::query()->where('role', 'superadmin')->exists()) {
+            return;
+        }
+        $email = config('install.admin_email');
+        $password = config('install.admin_password');
+        if (! $email || ! $password) {
+            $this->command?->warn('Superadmin belum dibuat. Jalankan php artisan admin:create EMAIL, atau isi SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD sebelum seeding pertama.');
+
+            return;
+        }
+        if ($problem = AdminAccount::passwordProblem($password)) {
+            $this->command?->warn('Superadmin belum dibuat. SEED_ADMIN_PASSWORD ditolak: '.$problem);
+
+            return;
+        }
+        AdminAccount::create($email, $password);
     }
 }

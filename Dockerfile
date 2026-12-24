@@ -98,11 +98,13 @@ RUN mkdir -p \
     storage/framework/views \
     storage/logs \
     bootstrap/cache \
+    public/uploads \
     && rm -f public/hot \
     && rm -rf public/storage \
     && ln -s /var/www/html/storage/app/public public/storage \
-    && chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+    && chown -R www-data:www-data storage bootstrap/cache public/uploads \
+    && chmod -R 775 storage bootstrap/cache \
+    && chmod 755 public/uploads
 
 EXPOSE 9000
 

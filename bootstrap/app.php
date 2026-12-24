@@ -10,7 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -28,3 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
             || $request->expectsJson()
         );
     })->create();
+
+// Hosts with a fixed document root: an untracked bootstrap/public-path.php returns that directory,
+// so uploads and Vite assets resolve there for both web requests and Artisan.
+if (is_file($publicPath = __DIR__.'/public-path.php')) {
+    $app->usePublicPath(require $publicPath);
+}
+
+return $app;
