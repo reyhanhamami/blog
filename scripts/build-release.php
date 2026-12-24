@@ -47,6 +47,10 @@ function removeDirectory(string $directory): void
 class_exists(ZipArchive::class) || fail('Ekstensi PHP zip diperlukan.');
 exec('git -C '.escapeshellarg($root).' rev-parse --short '.escapeshellarg($ref), $output, $status);
 $status === 0 || fail('Git ref tidak ditemukan: '.$ref);
+exec('git -C '.escapeshellarg($root).' status --porcelain', $dirty);
+if ($dirty !== []) {
+    fwrite(STDERR, 'PERINGATAN: '.count($dirty).' perubahan belum di-commit dan TIDAK masuk paket.'.PHP_EOL);
+}
 $version = date('Ymd').'-'.$output[0];
 
 mkdir($work, 0755, true);
@@ -59,11 +63,21 @@ $zip->open($archive) === true && $zip->extractTo($work) || fail('Arsip source ti
 $zip->close();
 unlink($archive);
 
-is_file($work.'/public/build/manifest.json') || fail('public/build belum di-commit. Jalankan npm run build lalu commit hasilnya.');
 $composer = getenv('COMPOSER_BINARY') ?: trim((string) shell_exec(PHP_OS_FAMILY === 'Windows' ? 'where composer.phar 2>NUL' : 'command -v composer'));
 $composer = strtok($composer, "\r\n") ?: fail('Composer tidak ditemukan. Atur COMPOSER_BINARY ke lokasi composer.phar.');
 run([PHP_BINARY, $composer, 'install', '--no-dev', '--no-interaction', '--no-progress', '--prefer-dist', '--optimize-autoloader', '--no-scripts'], $work);
 run([PHP_BINARY, $composer, 'check-platform-reqs', '--no-dev'], $work);
+
+// Everything a server without Git, Composer or Node needs.
+foreach (['.env.example', '.htaccess', 'artisan', 'public/index.php', 'public/.htaccess', 'public/uploads/.htaccess', 'public/build/manifest.json', 'vendor/autoload.php', 'bootstrap/cache/.gitignore', 'storage/framework/views/.gitignore', 'storage/framework/sessions/.gitignore', 'storage/logs/.gitignore', 'docs/deployment/cpanel-manual.md'] as $required) {
+    is_file($work.'/'.$required) || fail('File wajib tidak ada di commit: '.$required);
+}
+foreach (json_decode((string) file_get_contents($work.'/public/build/manifest.json'), true) ?: fail('Manifest Vite rusak.') as $entry) {
+    foreach ([$entry['file'], ...($entry['css'] ?? [])] as $asset) {
+        is_file($work.'/public/build/'.$asset) || fail('Aset Vite belum di-commit: '.$asset.'. Jalankan npm run build lalu commit public/build.');
+    }
+}
+is_dir($work.'/vendor/phpunit') && fail('Dependency development ikut terpasang.');
 
 // Last line of defence: refuse to package anything private.
 $forbidden = '~^(?:\.env$|\.env\.(?!example$)|auth\.json$|node_modules/|tests/|\.git/|storage/(?:logs|app|framework)/.*[^/]*(?<!\.gitignore)$|public/(?:hot$|uploads/(?!\.htaccess$)|storage/)|bootstrap/(?:cache/.*\.php$|public-path\.php$))|\.(?:sqlite|sql|sql\.gz|log)$~';
@@ -72,10 +86,17 @@ $zip = new ZipArchive;
 $zip->open($package, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true || fail('ZIP tidak dapat dibuat.');
 $count = 0;
 foreach (files($work) as $path => $file) {
-    if (! str_starts_with($path, 'vendor/') && preg_match($forbidden, $path) === 1) {
+    if (preg_match('~(?:^|/)\.git/~', $path) === 1 || (! str_starts_with($path, 'vendor/') && preg_match($forbidden, $path) === 1)) {
         $zip->close();
         @unlink($package);
         fail('File tidak boleh masuk paket: '.$path);
+    }
+    // An application key, private key or cloud key in a source file.
+    if (! str_starts_with($path, 'vendor/') && $file->getSize() < 1024 ** 2
+        && preg_match('~base64:[A-Za-z0-9+/]{43}=|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b~', (string) file_get_contents($file->getPathname())) === 1) {
+        $zip->close();
+        @unlink($package);
+        fail('Kemungkinan credential di: '.$path);
     }
     $zip->addFile($file->getPathname(), $path);
     $count++;

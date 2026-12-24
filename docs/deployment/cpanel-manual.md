@@ -5,11 +5,12 @@
 Di komputer Anda, dengan versi PHP yang sama dengan hosting:
 
 ```bash
-npm run build                      # lalu commit public/build
-php scripts/build-release.php      # hasil di folder release/
+npm run build                      # 1. bila CSS atau JS berubah
+git add -A && git commit           # 2. termasuk public/build
+php scripts/build-release.php      # 3. hasil di folder release/
 ```
 
-Paket dibuat dari **commit** terakhir, lengkap dengan `vendor` dan `public/build`. Skrip berhenti bila menemukan `.env`, upload, log, database lokal, atau test. Bila Composer tidak ditemukan, atur `COMPOSER_BINARY` ke lokasi `composer.phar`.
+Urutan ini penting: paket dibuat dari **commit** terakhir, dan skrip memperingatkan bila ada perubahan yang belum di-commit. Paket berisi `vendor` tanpa dependency development dan `public/build`. Skrip berhenti bila aset Vite tidak lengkap, atau menemukan `.env`, upload, log, database lokal, test, atau kunci rahasia. `.cpanel.yml` dan catatan internal tidak ikut. Bila Composer tidak ditemukan, atur `COMPOSER_BINARY` ke lokasi `composer.phar`.
 
 ## 2. Menyiapkan `.env` dan APP_KEY
 

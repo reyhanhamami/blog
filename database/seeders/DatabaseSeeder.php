@@ -49,11 +49,13 @@ class DatabaseSeeder extends Seeder
 
     private function createFirstAdmin(): void
     {
-        if (User::query()->where('role', 'superadmin')->exists()) {
+        // Any existing account means this is not a new installation. An administrator who was deleted,
+        // renamed or demoted must never come back through a deployment.
+        if (User::query()->exists()) {
             return;
         }
         $email = config('install.admin_email');
-        $password = config('install.admin_password');
+        $password = AdminAccount::seedPassword();
         if (! $email || ! $password) {
             $this->command?->warn('Superadmin belum dibuat. Jalankan php artisan admin:create EMAIL, atau isi SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD sebelum seeding pertama.');
 

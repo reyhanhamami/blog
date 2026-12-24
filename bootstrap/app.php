@@ -17,6 +17,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trusted proxies come from config/trustedproxy.php. Only the client address and scheme are read;
+        // X-Forwarded-Host stays ignored so a visitor cannot choose the host used in links.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->web(append: [PublicVisitReceipt::class, ApplyTemplatePreview::class]);
         $middleware->append(LogLivewireTransportFailures::class);
         $middleware->append(LogArticleSaveFailures::class);

@@ -13,7 +13,7 @@ Mulai dari `php artisan deployment:check`, lalu `storage/logs`.
 | Upload gagal di Docker | Cek pemilik: `docker compose exec app ls -ld public/uploads` harus `www-data`. Bila `root` (volume dibuat manual), jalankan sekali `docker compose exec -u root app chown www-data:www-data public/uploads`. |
 | Gambar 403, file asli ada | Izin file bukan 644. Untuk versi WebP jalankan `media:optimize-public`. |
 | Gambar lama 404 setelah pindah ke Docker | Upload belum dipindahkan ke volume. Lihat [docker-vps.md](docker-vps.md#memindahkan-upload-dari-versi-lama). |
-| Banyak 429 "Too Many Requests" | `TRUSTED_PROXIES` kosong di belakang proxy, sehingga semua pengunjung dihitung satu IP. |
+| Banyak 429 "Too Many Requests" | `TRUSTED_PROXIES` kosong atau alamat gateway berubah, sehingga semua pengunjung dihitung satu IP. Lihat [docker-vps.md](docker-vps.md#alamat-proxy). |
 | Artikel terjadwal tidak terbit | Cron `schedule:run` atau container `scheduler` tidak berjalan. |
 | Permission denied di `storage/logs` (Docker) | Artisan dijalankan sebagai root. Gunakan `-u www-data`. |
 | CSS lama setelah upgrade | Cache browser atau CDN; pastikan `public/build` lama dan baru sama-sama terunggah lengkap. |

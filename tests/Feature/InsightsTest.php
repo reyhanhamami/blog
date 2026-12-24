@@ -23,7 +23,7 @@ function publishedPost(array $attributes = []): Post
 }
 
 test('seeded administrator can log in and password is hashed', function () {
-    config(['install.admin_email' => 'pemilik@example.test', 'install.admin_password' => 'rahasia-uji-panjang']);
+    seedAdministrator('pemilik@example.test', 'rahasia-uji-panjang');
     $this->seed();
     $admin = User::where('email', 'pemilik@example.test')->firstOrFail();
     expect($admin->role)->toBe('superadmin');

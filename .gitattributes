@@ -22,3 +22,9 @@ CHANGELOG.md export-ignore
 /pnpm-workspace.yaml export-ignore
 /tailadmin-laravel.png export-ignore
 /.editorconfig export-ignore
+
+# Internal notes and paths of the first installation do not belong in another client's package.
+/README.md export-ignore
+/.cpanel.yml export-ignore
+/docs/* export-ignore
+/docs/deployment -export-ignore

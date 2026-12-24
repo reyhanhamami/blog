@@ -34,11 +34,15 @@ Tanpa file ini dipakai path instalasi pertama yang tertulis di `.cpanel.yml`.
 6. Baca hasil `deployment:check` di log deployment, login ke `/admin/login`, lalu hapus dua baris `SEED_ADMIN_*`.
 7. Pasang cron.
 
+## Proxy atau CDN
+
+Biarkan `TRUSTED_PROXIES` kosong pada hosting biasa. Isi hanya bila memakai CDN atau proxy, dengan rentang alamat resmi penyedianya. Jangan memakai `*`: server hosting dapat dihubungi langsung oleh siapa pun, sehingga alamat IP bisa dipalsukan.
+
 ## Yang dilakukan setiap deploy
 
 `config:clear` → `migrate --force --seed` → `optimize:clear` → `config:cache` → `view:cache` → `deployment:check`
 
-Seeder hanya mengisi konten awal pada instalasi baru. Pada deploy berikutnya ia hanya menambahkan izin (permission) baru. Halaman, menu, brand, warna, template aktif, dan akun yang sudah ada tidak diubah, dan yang sudah dihapus tidak dibuat lagi. `.env`, `APP_KEY`, `storage`, dan `public/uploads` tidak disentuh.
+Seeder hanya mengisi konten awal pada instalasi baru. Pada deploy berikutnya ia hanya menambahkan izin (permission) baru. Halaman, menu, brand, warna, template aktif, dan akun yang sudah ada tidak diubah, dan yang sudah dihapus tidak dibuat lagi. Akun administrator hanya dibuat bila belum ada akun sama sekali. `.env`, `APP_KEY`, `storage`, dan `public/uploads` tidak disentuh.
 
 Bila `composer.lock` berubah, jalankan kembali langkah 3 sebelum deploy.
 

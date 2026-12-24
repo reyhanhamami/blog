@@ -48,3 +48,16 @@ function something()
 {
     // ..
 }
+
+/** First administrator for DatabaseSeeder; null leaves it unset, whatever the local .env contains. */
+function seedAdministrator(?string $email, ?string $password): void
+{
+    config(['install.admin_email' => $email]);
+    foreach (['SEED_ADMIN_PASSWORD' => $password, 'SEED_DEFAULT_PASSWORD' => null] as $name => $value) {
+        unset($_SERVER[$name], $_ENV[$name]);
+        putenv($name);
+        if ($value !== null) {
+            $_SERVER[$name] = $value;
+        }
+    }
+}

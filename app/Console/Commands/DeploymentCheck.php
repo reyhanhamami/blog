@@ -36,6 +36,7 @@ class DeploymentCheck extends Command
     {
         $this->php();
         $this->application();
+        $this->proxies();
         if ($this->database()) {
             $this->migrations();
             $this->administrators();
@@ -114,6 +115,17 @@ class DeploymentCheck extends Command
         $this->add($problem ? ($production ? self::FAIL : self::WARN) : self::PASS, 'APP_URL', ($host ?: '(kosong)').($problem ? ': '.$problem : ''));
     }
 
+    private function proxies(): void
+    {
+        $proxies = config('trustedproxy.proxies');
+        $wildcard = in_array($proxies, ['*', '**'], true);
+        $this->add($wildcard ? self::WARN : self::UNKNOWN, 'TRUSTED_PROXIES', match (true) {
+            $wildcard => 'Memakai "*": aman hanya bila aplikasi tidak bisa dihubungi selain lewat proxy. Ganti dengan alamat proxy.',
+            empty($proxies) => 'Kosong. Benar bila tidak ada proxy; di Docker isi alamat gateway (docs/deployment/docker-vps.md).',
+            default => 'Terisi. Uji dengan header palsu sesuai docs/deployment/docker-vps.md.',
+        });
+    }
+
     private function database(): bool
     {
         $driver = (string) config('database.connections.'.config('database.default').'.driver');
@@ -160,9 +172,12 @@ class DeploymentCheck extends Command
         $serious = app()->environment('production') ? self::FAIL : self::WARN;
         $this->add($total === 0 || $exposed ? $serious : self::PASS, 'Akun Superadmin', match (true) {
             $total === 0 => 'Belum ada. Jalankan php artisan admin:create EMAIL',
-            $exposed > 0 => $exposed.' akun memakai password bawaan yang diketahui publik. Ganti sekarang.',
+            $exposed > 0 => $exposed.' akun CMS memakai password bawaan yang diketahui publik. Ganti sekarang.',
             default => $total.' akun, tidak ada yang memakai password bawaan',
         });
+        if ($total > 0 && AdminAccount::seedPasswordRemains()) {
+            $this->add(self::WARN, 'SEED_ADMIN_PASSWORD', 'Masih tersimpan di .env atau environment. Hapus; akun sudah dibuat.');
+        }
     }
 
     private function files(): void

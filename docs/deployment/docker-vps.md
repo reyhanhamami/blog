@@ -15,7 +15,9 @@ docker compose exec -u www-data app php artisan admin:create anda@domain.id
 docker compose exec -u www-data app php artisan deployment:check --strict
 ```
 
-`admin:create` tidak diperlukan bila `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` sudah diisi. Hapus keduanya dari `.env` setelah login pertama.
+Setelah itu isi `TRUSTED_PROXIES` ([caranya](#alamat-proxy)).
+
+`admin:create` tidak diperlukan bila `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` sudah diisi. Hapus keduanya dari `.env` setelah login pertama, lalu `docker compose up -d` agar hilang dari environment container.
 
 Selalu pakai `-u www-data` untuk Artisan. Tanpa itu perintah berjalan sebagai root dan membuat file yang tidak bisa ditulis aplikasi.
 
@@ -31,7 +33,47 @@ proxy_set_header X-Forwarded-Proto $scheme;
 client_max_body_size 20m;
 ```
 
-Isi `TRUSTED_PROXIES=*`. Tanpa itu semua pengunjung terlihat memakai satu alamat IP, sehingga batas percobaan login dan newsletter berlaku bersama untuk semua orang. Nilai `*` aman karena port hanya terbuka di `127.0.0.1`.
+`$proxy_add_x_forwarded_for` wajib: Nginx menambahkan alamat asli di akhir daftar, dan aplikasi hanya memakai alamat terakhir itu. Bila `X-Forwarded-For` tidak diatur, Nginx meneruskan header buatan pengunjung apa adanya.
+
+### Alamat proxy
+
+Container melihat Nginx host sebagai gateway jaringan Docker. Daftarkan alamat itu saja:
+
+```bash
+docker network inspect "$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$(docker compose ps -q web)")" -f '{{(index .IPAM.Config 0).Gateway}}'
+# contoh hasil: 172.18.0.1  ->  TRUSTED_PROXIES=172.18.0.1 di .env, lalu:
+docker compose up -d
+```
+
+Selama kosong, semua pengunjung terlihat memakai satu alamat, sehingga batas percobaan login dan newsletter berlaku bersama. Itu aman tetapi mengganggu.
+
+Jangan memakai `TRUSTED_PROXIES=*`. Nilai itu mempercayai siapa pun yang terhubung langsung, dan pada Docker lama port `127.0.0.1` masih dapat dijangkau dari jaringan lokal VPS.
+
+Alamat gateway dapat berubah setelah `docker compose down`. Periksa ulang, atau kunci subnet pada instalasi baru lewat `docker-compose.override.yml`:
+
+```yaml
+networks:
+  blog_network:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+          gateway: 172.30.10.1
+```
+
+### Menguji
+
+Dari komputer lain, kirim enam login salah dengan header palsu yang berbeda-beda:
+
+```bash
+for i in 1 2 3 4 5 6; do
+  curl -s -c jar -o page.html https://DOMAIN/admin/login
+  TOKEN=$(grep -oP 'name="_token" value="\K[^"]+' page.html | head -1)
+  curl -s -b jar -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 10.0.0.$i" \
+    --data-urlencode "_token=$TOKEN" -d 'email=uji@example.test&password=salah' https://DOMAIN/admin/login
+done
+```
+
+Hasil yang benar: lima kali `302`, lalu `429`. Bila tidak pernah `429`, header palsu dipercaya. Setelah itu login dari jaringan lain harus tetap bisa.
 
 ## Volume
 

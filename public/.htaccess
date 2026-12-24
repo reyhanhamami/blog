@@ -5,9 +5,12 @@
 
     RewriteEngine On
 
-    # Never execute anything from the upload folder, even if its own .htaccess is missing.
-    RewriteRule ^uploads/.*\.(?:php[0-9]*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|asp|aspx|jsp|s?html?|xhtml|m?js)(?:\.|/|$) - [F,NC,L]
+    # Never execute anything from writable folders. These rules ship with the application, so they hold
+    # even when public/uploads was recreated without its own .htaccess.
+    RewriteRule ^(?:uploads|storage)/.*\.(?:php[0-9]*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|asp|aspx|jsp|s?html?|xhtml|m?js)(?:\.|/|$) - [F,NC,L]
     RewriteRule (?:^|/)\.(?!well-known(?:/|$)) - [F,L]
+    # Database dumps, logs and editor backups left here by mistake.
+    RewriteRule \.(?:sql|sqlite3?|log|bak|old|orig|swp)(?:\.(?:gz|zip|bz2|xz))?$ - [F,NC,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

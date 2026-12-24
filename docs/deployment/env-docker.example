@@ -29,8 +29,9 @@ SESSION_SECURE_COOKIE=true
 QUEUE_CONNECTION=database
 FILESYSTEM_DISK=local
 
-# Port container hanya terbuka di 127.0.0.1, jadi satu-satunya jalan masuk adalah Nginx di host.
-TRUSTED_PROXIES=*
+# Alamat gateway jaringan Docker, dibaca setelah "docker compose up" pertama. Lihat docker-vps.md.
+# Selama kosong, batas percobaan login berlaku bersama untuk semua pengunjung.
+TRUSTED_PROXIES=
 
 MAIL_MAILER=smtp
 MAIL_HOST=

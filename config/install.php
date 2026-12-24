@@ -2,8 +2,9 @@
 
 // Used once, by DatabaseSeeder on a new installation. There is no default password.
 return [
+    // The password itself is read from SEED_ADMIN_PASSWORD while seeding, never from here:
+    // config:cache would write it in plain text to bootstrap/cache/config.php.
     'admin_email' => env('SEED_ADMIN_EMAIL'),
-    'admin_password' => env('SEED_ADMIN_PASSWORD', env('SEED_DEFAULT_PASSWORD')),
 
     // Passwords published in earlier versions of this repository.
     'public_passwords' => ['asddsa123'],

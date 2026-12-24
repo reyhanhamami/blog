@@ -17,7 +17,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-beforeEach(fn () => config(['install.admin_email' => 'admin@gmail.com', 'install.admin_password' => 'rahasia-uji-panjang']));
+beforeEach(fn () => seedAdministrator('admin@gmail.com', 'rahasia-uji-panjang'));
 
 test('default database seeder contains core data and no demo content', function () {
     $this->seed(DatabaseSeeder::class);

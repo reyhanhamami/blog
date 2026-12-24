@@ -43,21 +43,21 @@ function preflight(bool $strict = false): array
 }
 
 test('seeding a new installation never creates an account with a known password', function () {
-    config(['install.admin_email' => null, 'install.admin_password' => null]);
+    seedAdministrator(null, null);
     $this->seed(DatabaseSeeder::class);
     expect(User::count())->toBe(0);
     foreach (['asddsa123', 'pendek'] as $password) {
-        config(['install.admin_email' => 'a@example.test', 'install.admin_password' => $password]);
+        seedAdministrator('a@example.test', $password);
         $this->seed(DatabaseSeeder::class);
         expect(User::count())->toBe(0);
     }
-    config(['install.admin_password' => 'rahasia-uji-panjang']);
+    seedAdministrator('a@example.test', 'rahasia-uji-panjang');
     $this->seed(DatabaseSeeder::class);
     expect(User::sole())->role->toBe('superadmin')->email->toBe('a@example.test');
 });
 
 test('seeding on every deployment does not recreate an account or removed content', function () {
-    config(['install.admin_email' => 'awal@example.test', 'install.admin_password' => 'rahasia-uji-panjang']);
+    seedAdministrator('awal@example.test', 'rahasia-uji-panjang');
     $this->seed(DatabaseSeeder::class);
     User::sole()->update(['email' => 'baru@example.test']);
     Page::where('slug', 'editorial-policy')->delete();
@@ -220,10 +220,111 @@ test('the Docker stack shares uploads and keeps client files out of the image', 
     expect(File::get(base_path('Dockerfile')))->toContain('chown -R www-data:www-data storage bootstrap/cache public/uploads')->not->toContain('777');
 });
 
-test('client addresses come from a proxy only when it is trusted', function () {
-    Route::get('/_ip', fn () => request()->ip());
-    $ask = fn () => $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9'])->get('/_ip')->getContent();
-    expect($ask())->toBe('172.18.0.1');
-    config(['trustedproxy.proxies' => '*']);
-    expect($ask())->toBe('203.0.113.9');
+test('an administrator who was removed, demoted or given a new password stays that way after redeployment', function () {
+    seedAdministrator('awal@example.test', 'rahasia-uji-panjang');
+    $this->seed(DatabaseSeeder::class);
+    $first = User::sole();
+    $first->forceFill(['password' => Hash::make('password-baru-pemilik')])->save();
+    $this->seed(DatabaseSeeder::class);
+    expect(Hash::check('password-baru-pemilik', $first->refresh()->password))->toBeTrue();
+
+    $editor = User::factory()->create(['role' => 'editor']);
+    $first->delete();
+    $this->seed(DatabaseSeeder::class);
+    expect(User::sole()->is($editor))->toBeTrue()->and($editor->refresh()->role)->toBe('editor');
+});
+
+test('the seed password never reaches the configuration cache and a leftover is reported', function () {
+    seedAdministrator('a@example.test', 'rahasia-uji-panjang');
+    expect(json_encode(config()->all()))->not->toContain('rahasia-uji-panjang');
+    $this->seed(DatabaseSeeder::class);
+    [, $output] = preflight();
+    expect($output)->toContain('SEED_ADMIN_PASSWORD')->not->toContain('rahasia-uji-panjang');
+
+    // With a cached configuration .env is not loaded, so the file itself is inspected.
+    seedAdministrator(null, null);
+    $directory = storage_path('framework/testing/env-'.bin2hex(random_bytes(4)));
+    File::ensureDirectoryExists($directory);
+    app()->useEnvironmentPath($directory);
+    try {
+        foreach (['SEED_ADMIN_PASSWORD=' => false, 'SEED_ADMIN_PASSWORD=""' => false, '# SEED_ADMIN_PASSWORD=x' => false, 'SEED_ADMIN_PASSWORD=isi' => true, 'SEED_DEFAULT_PASSWORD="isi"' => true] as $line => $remains) {
+            File::put($directory.'/.env', "APP_ENV=production\n$line\n");
+            expect(AdminAccount::seedPasswordRemains())->toBe($remains, $line);
+        }
+    } finally {
+        app()->useEnvironmentPath(base_path());
+        File::deleteDirectory($directory);
+    }
+});
+
+test('accounts of every CMS role with a published password are counted', function () {
+    foreach (['editor', 'author', 'reader'] as $role) {
+        User::factory()->create(['role' => $role, 'password' => Hash::make('asddsa123')]);
+    }
+    expect(AdminAccount::withPublicPassword())->toBe(2);
+});
+
+/** Address, host and scheme the application sees. */
+function seenAddress(array $server, string $host = 'situs.test'): string
+{
+    Route::get('/_alamat', fn () => request()->ip().' '.request()->getHost().' '.request()->getScheme());
+
+    return test()->withServerVariables($server)->get('http://'.$host.'/_alamat')->getContent();
+}
+
+test('forwarded headers are ignored without a configured proxy', function (string $host) {
+    // What config/trustedproxy.php returns when TRUSTED_PROXIES is empty.
+    config(['trustedproxy.proxies' => []]);
+    expect(seenAddress(['REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '1.1.1.1', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_X_FORWARDED_HOST' => 'jahat.test'], $host))->toBe("198.51.100.7 $host http");
+})->with(['situs.test', 'palsu.on-forge.com', 'palsu.on-vapor.com']);
+
+test('the empty proxy setting is never null', function () {
+    $previous = $_SERVER['TRUSTED_PROXIES'] ?? null;
+    $_SERVER['TRUSTED_PROXIES'] = '';
+    expect((require config_path('trustedproxy.php'))['proxies'])->toBe([]);
+    $_SERVER['TRUSTED_PROXIES'] = '172.18.0.1';
+    expect((require config_path('trustedproxy.php'))['proxies'])->toBe('172.18.0.1');
+    unset($_SERVER['TRUSTED_PROXIES']);
+    if ($previous !== null) {
+        $_SERVER['TRUSTED_PROXIES'] = $previous;
+    }
+});
+
+test('behind the configured proxy the address appended by Nginx wins over a forged one', function (string $trusted) {
+    config(['trustedproxy.proxies' => $trusted]);
+    $gateway = ['REMOTE_ADDR' => '172.18.0.1', 'HTTP_X_FORWARDED_PROTO' => 'https'];
+    // Nginx: proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    expect(seenAddress($gateway + ['HTTP_X_FORWARDED_FOR' => '203.0.113.9']))->toBe('203.0.113.9 situs.test https')
+        ->and(seenAddress($gateway + ['HTTP_X_FORWARDED_FOR' => '1.1.1.1, 203.0.113.9']))->toBe('203.0.113.9 situs.test https')
+        ->and(seenAddress($gateway + ['HTTP_X_FORWARDED_FOR' => '203.0.113.9', 'HTTP_X_FORWARDED_HOST' => 'jahat.test']))->toBe('203.0.113.9 situs.test https')
+        // Reached without the proxy: the caller's own address counts.
+        ->and(seenAddress(['REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '1.1.1.1']))->toBe('198.51.100.7 situs.test http');
+})->with(['172.18.0.1', '172.18.0.0/16', '10.0.0.5, 172.18.0.1']);
+
+test('login attempts are limited per real visitor behind the proxy', function () {
+    config(['trustedproxy.proxies' => '172.18.0.1']);
+    $attempt = fn (string $forwarded) => $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.1', 'HTTP_X_FORWARDED_FOR' => $forwarded])
+        ->post('/admin/login', ['email' => 'x@example.test', 'password' => 'salah'])->getStatusCode();
+    foreach (range(1, 5) as $number) {
+        expect($attempt("10.9.9.$number, 203.0.113.9"))->toBe(302);
+    }
+    expect($attempt('10.9.9.99, 203.0.113.9'))->toBe(429)->and($attempt('203.0.113.10'))->toBe(302);
+});
+
+test('upload protection does not depend on a file inside the upload folder', function () {
+    $rules = File::get(public_path('.htaccess'));
+    expect($rules)->toContain('RewriteRule ^(?:uploads|storage)/')->and(File::get(base_path('docker/nginx/default.conf')))->toContain('location ^~ /uploads/')
+        ->and(is_file(public_path('uploads/.htaccess')))->toBeTrue();
+    preg_match('~RewriteRule (\^\(\?:uploads\|storage\)/\S+) - \[F,NC,L\]~', $rules, $pattern);
+    foreach (['uploads/x.php' => 1, 'uploads/2026/12/x.PHP7' => 1, 'uploads/x.php.jpg' => 1, 'uploads/x.phtml' => 1, 'storage/x.php/a' => 1, 'uploads/x.html' => 1, 'uploads/foto.jpg' => 0, 'uploads/dokumen.pdf' => 0, 'uploads/branding/logo-php.png' => 0, 'uploads/js-foto.webp' => 0] as $path => $blocked) {
+        expect(preg_match('~'.$pattern[1].'~i', $path))->toBe($blocked, $path);
+    }
+});
+
+test('the database root password is not handed to application containers', function () {
+    $services = Yaml::parseFile(base_path('docker-compose.yml'))['services'];
+    foreach (['app', 'queue', 'scheduler'] as $service) {
+        expect($services[$service]['environment']['DB_ROOT_PASSWORD'])->toBe('');
+    }
+    expect($services['web']['ports'][0])->toStartWith('127.0.0.1:')->and($services['db']['ports'][0])->toStartWith('127.0.0.1:')->and($services['app'])->not->toHaveKey('ports');
 });
