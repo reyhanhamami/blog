@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 const CONTACT = [
     'contact_company' => 'Organisasi <Uji>', 'contact_address' => "Jalan Uji 1\nKota Uji", 'contact_phone' => '(021) 0000-1234', 'contact_whatsapp' => '0812 0000 1234',
-    'contact_email' => 'halo@example.test', 'contact_hours' => 'Senin–Jumat', 'contact_maps_url' => 'https://maps.app.goo.gl/uji123',
+    'contact_email' => 'halo@example.test', 'contact_hours' => 'Senin–Jumat', 'contact_maps_url' => 'https://maps.app.goo.gl/uji123', 'contact_url' => '/contact',
 ];
 
 function saveContact(array $values)

@@ -6,8 +6,8 @@
             <img class="featured-image-fill" {{ \App\Support\PublicImage::sources($image, '(max-width: 767px) 100vw, 60vw') }} alt="" aria-hidden="true" width="960" height="600" loading="lazy" decoding="async">
             <img class="featured-image" {{ \App\Support\PublicImage::sources($image, '(max-width: 767px) 100vw, 60vw') }} alt="{{ $post->featured_image_alt ?: $post->title }}" width="960" height="600" loading="{{ ($firstFeatured ?? false) ? 'eager' : 'lazy' }}" decoding="async">
         @else
-            <div class="public-image-fallback featured-fallback" role="img" aria-label="Besofton Insights — {{ $post->title }}">
-                <span>BESOFTON<br>INSIGHTS<span class="fallback-dot">.</span></span>
+            <div class="public-image-fallback featured-fallback" role="img" aria-label="{{ \App\Support\Branding::name('Besofton Insights') }} — {{ $post->title }}">
+                <span>{!! e(\App\Support\Branding::name('')) ?: 'BESOFTON<br>INSIGHTS' !!}<span class="fallback-dot">.</span></span>
             </div>
         @endif
     </div>

@@ -36,6 +36,7 @@ class PublicTemplate
         'assets' => ['resources/css/public.css', 'resources/js/public.js'],
         'shades' => 'audited',
         'palette' => [],
+        'header_cta' => [],
         'sections' => [
             'hero' => ['visible' => true, 'locked' => true, 'content' => false],
             'categories' => ['visible' => true, 'heading' => 'Kategori Populer', 'cta_label' => 'Lihat semua kategori'],

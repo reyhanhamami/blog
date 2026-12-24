@@ -1,5 +1,5 @@
 // Template Manager QA. Uses an installed playwright-core and Chromium; no application dependency.
-// Usage: node tests/browser/public-template.mjs [flow|matrix:classic|matrix:corporate-modern]
+// Usage: node tests/browser/public-template.mjs [flow|settings|matrix:classic|matrix:corporate-modern]
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -125,6 +125,112 @@ async function flow() {
     console.log('Flow passed.');
 }
 
+/** Social media, header buttons, footer and hero mode, saved through the CMS forms and checked on both templates. */
+async function settings() {
+    const admin = await context(bases[0]);
+    const page = await admin.newPage();
+    await page.goto('/admin/login');
+    await page.locator('#email').fill('theme-qa@example.test');
+    await page.locator('#password').fill('Theme-QA-local-only');
+    await Promise.all([page.waitForURL('**/admin'), page.getByRole('button', { name: 'Masuk', exact: true }).click()]);
+    await page.goto('/admin/settings');
+    for (const template of ['classic', 'corporate-modern']) {
+        const box = page.locator(`[data-header-cta="${template}"]`);
+        if (!await box.evaluate(node => node.open)) await box.locator('summary').click();
+        for (const [button, label, url, icon, style] of [['primary', 'Daftar Keanggotaan', '/kelas', 'users', 'solid'], ['secondary', 'Pelajari Lebih Lanjut', '/topik', '', 'outline']]) {
+            await box.locator(`[type=checkbox][name="header_cta[${template}][${button}][visible]"]`).check();
+            await box.locator(`#cta-${template}-${button}-label`).fill(label);
+            await box.locator(`#cta-${template}-${button}-url`).fill(url);
+            await box.locator(`#cta-${template}-${button}-icon`).selectOption(icon);
+            await box.locator(`#cta-${template}-${button}-style`).selectOption(style);
+        }
+    }
+    const social = { facebook: 'https://facebook.com/example', youtube: 'https://youtube.com/@example', tiktok: 'https://tiktok.com/@example', x: 'https://x.com/example', whatsapp: 'https://wa.me/620000000000', telegram: 'https://t.me/example' };
+    for (const [platform, url] of Object.entries(social)) await page.locator(`#social-${platform}`).fill(url);
+    await page.locator('#social-telegram-order').fill('1');
+    await page.getByLabel('Tampilkan LinkedIn').uncheck();
+    await page.locator('#footer_description').fill('Deskripsi footer dari CMS untuk pemeriksaan QA.');
+    await page.locator('#footer_copyright').fill('© {tahun} Contoh Organisasi QA. Teks dari CMS.');
+    for (const id of ['header-cta', 'social-media', 'footer']) await page.locator(`#${id}`).screenshot({ path: `${out}/cms-${id}.png` });
+    await page.getByRole('button', { name: 'Simpan pengaturan' }).click();
+    await page.getByText('Pengaturan homepage berhasil diperbarui.').waitFor();
+    assert.equal(await page.locator('#social-telegram').inputValue(), social.telegram);
+    for (const width of [1440, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `settings overflow ${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const inspect = async template => Promise.all([1440, 1290, 1024, 768, 390].map(async (width, index) => {
+        const visitor = await context(bases[index % bases.length], width);
+        const tab = await visitor.newPage();
+        for (const url of ['/', '/theme-qa-article', '/kelas']) {
+            await tab.goto(url);
+            const problems = await tab.evaluate(() => {
+                const shown = node => node.getClientRects().length > 0;
+                const found = document.documentElement.scrollWidth > innerWidth ? ['overflow'] : [];
+                for (const selector of ['.public-site-header > div', '.public-header-actions', '.public-footer-social', '.cm-social', '.public-footer-inner', '.cm-footer-inner']) for (const row of document.querySelectorAll(selector)) {
+                    const boxes = [...row.children].filter(shown).map(node => node.getBoundingClientRect());
+                    if (boxes.some((a, i) => boxes.slice(i + 1).some(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1))) found.push(`overlap ${selector}`);
+                }
+                for (const image of document.images) if (image.complete && image.currentSrc && !image.naturalWidth) found.push(`broken ${image.currentSrc}`);
+                return found;
+            });
+            assert.deepEqual(problems, [], `${template} ${width} ${url}`);
+            const links = await tab.locator('footer :is(.public-footer-social, .cm-social) a').evaluateAll(nodes => nodes.map(node => [node.href, node.rel, node.querySelectorAll('svg').length]));
+            assert.equal(links[0][0], 'https://t.me/example');
+            assert.ok(links.every(([href, rel, icons]) => rel === 'noopener noreferrer' && icons === 1 && !href.includes('linkedin')));
+            assert.equal(links.length, 7);
+            assert.ok((await tab.locator('footer').innerText()).includes(`© ${new Date().getFullYear()} Contoh Organisasi QA. Teks dari CMS.`));
+        }
+        await tab.goto('/');
+        if ([1440, 390].includes(width)) await tab.screenshot({ path: `${out}/settings-${template}-${width}.png`, fullPage: true });
+        else await tab.screenshot({ path: `${out}/settings-${template}-${width}.png` });
+        // The button works from the header or, when there is no room, from the menu. Login stays available.
+        const toggle = tab.locator('.public-menu-toggle');
+        if (await toggle.isVisible()) {
+            await toggle.click();
+            await tab.locator('#public-mobile-menu a[href$="/login"]').waitFor({ state: 'visible' });
+            await tab.locator('#public-mobile-menu a', { hasText: 'Pelajari Lebih Lanjut' }).click();
+            await tab.waitForURL('**/topik');
+        } else {
+            assert.ok(await tab.locator('.public-login-link').isVisible());
+            await tab.locator('.public-header-actions a', { hasText: 'Daftar Keanggotaan' }).click();
+            await tab.waitForURL('**/kelas');
+        }
+        await visitor.close();
+    }));
+    await inspect('classic');
+    await page.locator('[data-template-card="corporate-modern"]').getByRole('button', { name: 'Pilih Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan Aktifkan Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan aktifkan', exact: true }).click();
+    await page.getByText('Corporate Modern sekarang aktif.').waitFor();
+    await inspect('corporate-modern');
+
+    // Contain shows the whole photo at its own ratio.
+    await page.goto('/admin/settings/templates/corporate-modern/sections');
+    await page.locator('#content-hero-image_fit').selectOption('contain');
+    await page.getByRole('button', { name: 'Simpan section' }).click();
+    await page.getByText('Section homepage Corporate Modern disimpan.').waitFor();
+    for (const width of [1440, 768, 390]) {
+        const visitor = await context(bases[0], width);
+        const tab = await visitor.newPage();
+        await tab.goto('/');
+        const image = tab.locator('.is-contain .cm-hero-frame img');
+        const { box, frame, natural } = await image.evaluate(node => ({ box: node.getBoundingClientRect().toJSON(), frame: node.parentElement.getBoundingClientRect().toJSON(), natural: node.naturalWidth / node.naturalHeight }));
+        assert.ok(Math.abs(box.width / box.height - natural) < 0.02, `ratio ${width}`);
+        assert.ok(box.left >= frame.left && box.right <= frame.right + 1 && box.top >= frame.top && box.bottom <= frame.bottom + 1, `inside ${width}`);
+        assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        await tab.screenshot({ path: `${out}/hero-contain-${width}.png` });
+        await visitor.close();
+    }
+    await page.goto('/admin/settings');
+    await page.getByRole('button', { name: 'Kembali ke Besofton Classic' }).click();
+    await page.getByRole('button', { name: 'Kembalikan template' }).click();
+    await page.getByText('Besofton Classic sekarang aktif.').waitFor();
+    console.log('Settings passed.');
+}
+
 async function matrix(expected) {
     const urls = ['/', '/theme-qa-article', '/kategori', '/kategori/theme-qa', '/cari', '/cari?q=digital', '/topik', '/video', '/video/theme-qa-video', '/belajar', '/belajar/theme-qa-path', '/kelas', '/kelas/theme-qa-course', '/kelas/theme-qa-course/pelajaran/1', '/kuis/theme-qa-quiz', '/about', '/login', '/register', '/tidak-ada-halaman'];
     let checks = 0;
@@ -189,6 +295,7 @@ async function matrix(expected) {
 try {
     const mode = process.argv[2] || 'flow';
     if (mode === 'flow') await flow();
+    else if (mode === 'settings') await settings();
     else await matrix(mode.split(':')[1]);
     assert.deepEqual(errors, [], 'no browser errors');
 } catch (error) {

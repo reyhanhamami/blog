@@ -5,7 +5,7 @@
     @endforeach
     <div class="public-mobile-divider" aria-hidden="true"></div>
     <a wire:navigate href="{{ route('search') }}" @click="open = false">Cari artikel</a>
-    @if(($mobileContact ?? false) && $contactUrl)<a href="{{ $contactUrl }}" @if(! $contactIsExternal) wire:navigate @else target="_blank" rel="noopener noreferrer" @endif @click="open = false">Hubungi Kami</a>@endif
+    @foreach($headerCtas as $cta)<a href="{{ $cta['url'] }}" @if($cta['new_tab']) target="_blank" rel="noopener noreferrer" @elseif($cta['navigate']) wire:navigate @endif @click="open = false">{{ $cta['label'] }}</a>@endforeach
     @auth
         <a wire:navigate href="{{ route('reader.account') }}" @click="open = false">Akun</a>
         <a wire:navigate href="{{ route('reader.account') }}#bookmarks" @click="open = false">Bookmark</a>

@@ -10,5 +10,5 @@
     </form>
     @error('email')<p class="newsletter-message newsletter-error" role="alert">{{ $message }}</p>@enderror
     @if($notice)<p class="newsletter-message" role="status">{{ $notice }}</p>@endif
-    <p class="newsletter-privacy">Email Anda hanya digunakan untuk pembaruan Besofton. <a wire:navigate href="{{ route('newsletter.unsubscribe.form') }}">Berhenti berlangganan</a> kapan saja.</p>
+    <p class="newsletter-privacy">Email Anda hanya digunakan untuk pembaruan {{ \App\Support\Branding::name('Besofton') }}. <a wire:navigate href="{{ route('newsletter.unsubscribe.form') }}">Berhenti berlangganan</a> kapan saja.</p>
 </div>

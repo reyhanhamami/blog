@@ -13,10 +13,14 @@
 @case('whatsapp')<path d="M4 20l1.200-4A8.500 8.500 0 1 1 8.300 19L4 20Z"/><path d="M9 8.300c-.6.800-.5 1.800.4 3.200 1 1.500 2.300 2.700 4 3.300 1 .3 1.900 0 2.400-.8l-1.900-1.300-1 .8c-1.100-.5-1.900-1.300-2.400-2.300l.8-1L10.200 8 9 8.300Z"/>@break
 @case('mail')<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.500 7 8.500 6 8.500-6"/>@break
 @case('user')<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4 3.500-6 7.500-6s6.900 2 7.500 6"/>@break
-@case('Instagram')<rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.600"/><path d="M16.700 7.300h.01"/>@break
-@case('LinkedIn')<path d="M6.500 10v8M6.500 6.500v.01M10.500 18v-8M10.500 13.500c0-2 1.300-3.500 3.500-3.500s3.500 1.500 3.500 3.500V18"/>@break
-@case('YouTube')<rect x="3" y="6" width="18" height="12" rx="3.500"/><path d="m10.500 9.500 4 2.500-4 2.500v-5Z"/>@break
-@case('GitHub')<path d="m8.500 8-4 4 4 4M15.500 8l4 4-4 4M13 6l-2 12"/>@break
+@case('instagram')<rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.600"/><path d="M16.700 7.300h.01"/>@break
+@case('linkedin')<path d="M6.500 10v8M6.500 6.500v.01M10.500 18v-8M10.500 13.500c0-2 1.300-3.500 3.500-3.500s3.500 1.500 3.500 3.500V18"/>@break
+@case('youtube')<rect x="3" y="6" width="18" height="12" rx="3.500"/><path d="m10.500 9.500 4 2.500-4 2.500v-5Z"/>@break
+@case('facebook')<path d="M14.500 21v-7.500h2.700l.5-3.300h-3.200V8.300c0-1.100.5-1.800 1.900-1.800h1.500V3.600c-.6-.1-1.400-.2-2.300-.2-2.700 0-4.300 1.600-4.300 4.400v2.400H8.500v3.300h2.800V21"/>@break
+@case('tiktok')<path d="M13.500 3.500v11.700a3.600 3.600 0 1 1-3.600-3.600M13.500 3.500c.3 2.700 2.100 4.700 5 5"/>@break
+@case('x')<path d="M4.500 4.500h3.800l11.200 15h-3.800L4.500 4.500ZM19 4.500l-6.300 6.700M11.300 13.200 5 19.500"/>@break
+@case('telegram')<path d="M20.500 4.500 3.500 11l5.500 2 2 6 3-3.700 4 3 2.500-13.800ZM9 13l7-5"/>@break
+@case('github')<path d="m8.500 8-4 4 4 4M15.500 8l4 4-4 4M13 6l-2 12"/>@break
 @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>@break
 @case('clock')<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>@break
 @case('pin')<path d="M12 21c4-4.300 6-7.700 6-10.500a6 6 0 1 0-12 0C6 13.300 8 16.700 12 21Z"/><circle cx="12" cy="10.500" r="2.200"/>@break

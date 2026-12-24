@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Branding;
 use App\Support\ContactSettings;
+use App\Support\FooterSettings;
+use App\Support\HeaderCta;
 use App\Support\HomeHeroSettings;
 use App\Support\PublicImage;
+use App\Support\SocialLinks;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +59,10 @@ class SettingsController extends Controller
             'home_hero_black_label' => ['sometimes', 'nullable', 'string', 'max:150'],
             'home_hero_white_notes' => ['sometimes', 'nullable', 'string', 'max:500'],
             'home_hero_search_placeholder' => ['sometimes', 'required', 'string', 'max:120'],
-        ] + ContactSettings::rules(), ContactSettings::messages());
+            'footer_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096', 'dimensions:min_width=100,max_width=4000,max_height=4000'],
+            'brand_name' => ['sometimes', 'nullable', 'string', 'max:'.Branding::FIELDS['brand_name'][1]],
+            'brand_tagline' => ['sometimes', 'nullable', 'string', 'max:'.Branding::FIELDS['brand_tagline'][1]],
+        ] + ContactSettings::rules() + SocialLinks::rules() + HeaderCta::rules() + FooterSettings::rules(), ContactSettings::messages() + HeaderCta::messages());
         if (array_key_exists('home_hero_white_notes', $data)) {
             $notes = HomeHeroSettings::lines($data['home_hero_white_notes'] ?? '');
             if (count($notes) > 4 || collect($notes)->contains(fn ($note) => mb_strlen($note) > 100)) {
@@ -67,7 +73,7 @@ class SettingsController extends Controller
         if (array_key_exists('home_hero_black_label', $data)) {
             $data['home_hero_black_label'] = implode("\n", HomeHeroSettings::lines($data['home_hero_black_label'] ?? ''));
         }
-        foreach (['logo', 'favicon'] as $kind) {
+        foreach (['logo', 'favicon', 'footer_logo'] as $kind) {
             if (isset($data[$kind])) {
                 $this->validateImage($data[$kind], $kind);
             }
@@ -75,8 +81,12 @@ class SettingsController extends Controller
 
         $oldPaths = [];
         $newPaths = [];
+        $removeFooterLogo = ($data['footer_logo_remove'] ?? false) && ! isset($data['footer_logo']);
+        if ($removeFooterLogo) {
+            $oldPaths['footer_logo'] = Branding::uploadedPath('footer_logo_path');
+        }
         try {
-            foreach (['logo', 'favicon'] as $kind) {
+            foreach (['logo', 'favicon', 'footer_logo'] as $kind) {
                 if (! isset($data[$kind])) {
                     continue;
                 }
@@ -86,7 +96,7 @@ class SettingsController extends Controller
                 File::ensureDirectoryExists(public_path('uploads/branding'));
                 $data[$kind]->move(public_path('uploads/branding'), $filename);
                 $newPaths[$kind] = 'uploads/branding/'.$filename;
-                if ($kind === 'logo') {
+                if ($kind !== 'favicon') {
                     try {
                         app(PublicImage::class)->optimize(public_path($newPaths[$kind]));
                     } catch (\Throwable $exception) {
@@ -94,19 +104,27 @@ class SettingsController extends Controller
                     }
                 }
             }
-            DB::transaction(function () use ($data, $newPaths) {
+            DB::transaction(function () use ($data, $newPaths, $removeFooterLogo) {
                 foreach (self::FIELDS as $key => $label) {
                     Setting::putValue($key, $data[$key] ?? '');
                 }
                 foreach ($newPaths as $kind => $path) {
                     Setting::putValue($kind.'_path', $path);
                 }
-                foreach ([...array_keys(HomeHeroSettings::DEFAULTS), ...array_keys(ContactSettings::FIELDS)] as $key) {
+                foreach ([...array_keys(HomeHeroSettings::DEFAULTS), ...array_keys(ContactSettings::FIELDS), ...array_keys(Branding::FIELDS)] as $key) {
                     if (array_key_exists($key, $data)) {
                         Setting::putValue($key, $data[$key] ?? '');
                     }
                 }
+                foreach (SocialLinks::toSettings($data) + HeaderCta::toSettings($data) + FooterSettings::toSettings($data) as $key => $value) {
+                    Setting::putValue($key, $value);
+                }
+                if ($removeFooterLogo) {
+                    Setting::putValue('footer_logo_path', '');
+                }
             });
+            // Drop values another request may have cached before the commit.
+            Setting::forgetValues();
         } catch (\Throwable $exception) {
             foreach ($newPaths as $path) {
                 File::delete(public_path($path));
@@ -131,7 +149,7 @@ class SettingsController extends Controller
 
         $extension = strtolower($file->getClientOriginalExtension());
         $dimensions = @getimagesize($file->getRealPath());
-        if ($kind === 'logo') {
+        if ($kind !== 'favicon') {
             if (! $dimensions || ! in_array($dimensions['mime'] ?? '', ['image/png', 'image/jpeg', 'image/webp'], true)) {
                 throw ValidationException::withMessages([$kind => 'Logo harus berupa PNG, JPG, JPEG, atau WebP yang valid.']);
             }

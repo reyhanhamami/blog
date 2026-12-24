@@ -12,14 +12,14 @@
                 <button type="submit" aria-label="Cari artikel">→</button>
             </form>
         </div>
-        <div class="hero-collage" aria-label="Sorotan Besofton Insights">
+        <div class="hero-collage" aria-label="Sorotan {{ \App\Support\Branding::name('Besofton Insights') }}">
             <svg class="collage-gold-ring" aria-hidden="true" viewBox="0 0 410 410" fill="none"><path d="M365 72C275-14 100 8 44 118-12 225 56 365 165 391c130 31 227-70 222-174C381 95 271 10 155 31 66 47 10 120 26 216" stroke="currentColor" stroke-width="19" stroke-linecap="round" opacity=".82"/><path d="M370 85C286-2 109 18 54 117-8 230 75 367 184 385" stroke="currentColor" stroke-width="5" opacity=".55"/></svg>
             <div class="collage-paper"></div>
             <div class="collage-photo">
                 @if($hero['image_url'])
                     <img {{ \App\Support\PublicImage::sources($hero['image_url'], '(max-width: 767px) 90vw, 55vw') }} alt="{{ $hero['image_alt'] }}" {{ \App\Support\PublicImage::dimensions($hero['image_url'], 1000, 680) }} loading="eager" fetchpriority="high">
                 @else
-                    <div class="collage-photo-fallback"><span>BESOFTON</span><strong>Build<br>Grow<br><em>Together.</em></strong></div>
+                    <div class="collage-photo-fallback"><span>{{ \App\Support\Branding::name('BESOFTON') }}</span><strong>Build<br>Grow<br><em>Together.</em></strong></div>
                 @endif
             </div>
             <div class="collage-black-label">@foreach($hero['black_label_lines'] as $line){{ $line }}@if(! $loop->last)<br>@endif@endforeach</div>

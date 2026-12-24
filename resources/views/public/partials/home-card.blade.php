@@ -4,7 +4,7 @@
         @if($image)
             <img {{ \App\Support\PublicImage::sources($image, '(max-width: 767px) 100vw, 60vw') }} alt="{{ $post->featured_image_alt ?: $post->title }}" width="640" height="360" loading="lazy">
         @else
-            <div class="public-image-fallback home-card-fallback" aria-hidden="true"><span>BESOFTON<br>INSIGHTS<span class="fallback-dot">.</span></span></div>
+            <div class="public-image-fallback home-card-fallback" aria-hidden="true"><span>{!! e(\App\Support\Branding::name('')) ?: 'BESOFTON<br>INSIGHTS' !!}<span class="fallback-dot">.</span></span></div>
         @endif
     </div>
     <div class="home-card-body">

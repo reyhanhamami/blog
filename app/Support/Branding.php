@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Storage;
 
 class Branding
 {
+    /** Optional brand text: key => [label, maximum length, help] */
+    public const FIELDS = [
+        'brand_name' => ['Nama brand', 60, 'Teks di samping logo bawaan dan di footer. Kosongkan untuk memakai teks bawaan.'],
+        'brand_tagline' => ['Tagline brand', 80, 'Teks kecil di bawah nama brand pada template Classic.'],
+    ];
+
     public static function logoUrl(): string
     {
         // storage/app/public is not versioned, so a fresh server may not have logo.png.
@@ -27,6 +33,23 @@ class Branding
         return self::uploadedPath('logo_path') !== null || Setting::valueFor('logo_url') !== '';
     }
 
+    /** Text brand used where a template has no logo image. Empty until an admin sets it. */
+    public static function name(string $default): string
+    {
+        return Setting::valueFor('brand_name') ?: $default;
+    }
+
+    public static function tagline(string $default): string
+    {
+        return Setting::valueFor('brand_tagline') ?: $default;
+    }
+
+    /** Separate footer logo, or null to reuse the site logo. */
+    public static function footerLogoUrl(): ?string
+    {
+        return ($path = self::uploadedPath('footer_logo_path')) ? asset($path) : null;
+    }
+
     public static function faviconUrl(): string
     {
         return self::url('favicon_path', 'favicon_url', asset('favicon.svg'));
@@ -36,12 +59,12 @@ class Branding
     {
         $path = Setting::valueFor($key);
 
-        return preg_match('~^uploads/branding/(?:logo|favicon)-[a-f0-9-]+\.(?:png|jpe?g|webp|ico)$~', $path) && File::exists(public_path($path)) ? $path : null;
+        return preg_match('~^uploads/branding/(?:logo|favicon|footer_logo)-[a-f0-9-]+\.(?:png|jpe?g|webp|ico)$~', $path) && File::exists(public_path($path)) ? $path : null;
     }
 
     public static function deleteOldUpload(?string $path): void
     {
-        if ($path && preg_match('~^uploads/branding/(?:logo|favicon)-[a-f0-9-]+\.(?:png|jpe?g|webp|ico)$~', $path)) {
+        if ($path && preg_match('~^uploads/branding/(?:logo|favicon|footer_logo)-[a-f0-9-]+\.(?:png|jpe?g|webp|ico)$~', $path)) {
             File::delete(public_path($path));
         }
     }

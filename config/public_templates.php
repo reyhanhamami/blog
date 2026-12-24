@@ -31,6 +31,8 @@ return [
                 'footer-bg' => '#ffffff', 'footer-text' => '#374151', 'footer-cta-bg' => '#00664d', 'footer-cta-text' => '#ffffff', 'footer-cta-accent' => '#a7f3d0',
                 'button-bg' => '#00795b', 'button-text' => '#ffffff',
             ],
+            // Default header buttons. Without a url the site contact address is used.
+            'header_cta' => ['primary' => ['visible' => true, 'label' => 'Hubungi Kami', 'style' => 'outline']],
             // Homepage sections in default order. "locked" sections cannot be hidden or moved.
             'sections' => [
                 'hero' => ['visible' => true, 'locked' => true],

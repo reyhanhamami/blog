@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Support\HomeSections;
 use App\Support\PublicTemplate;
 use App\Support\PublicTheme;
+use App\Support\SocialLinks;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
 
@@ -26,6 +27,9 @@ Post::where('slug', 'theme-qa-article')->update(['title' => 'Panduan memulai str
 Category::where('slug', 'theme-qa')->update(['name' => 'Strategi Digital']);
 Page::firstOrCreate(['slug' => 'contact'], ['title' => 'Kontak QA', 'content' => '<p>Halaman kontak QA.</p>', 'is_published' => true]);
 
+// Clear values saved by an earlier run so every run starts from the defaults.
+Setting::where('key', 'like', 'template_header_cta_%')->orWhere('key', 'like', 'footer_%')->orWhere('key', 'like', 'brand_%')
+    ->orWhereIn('key', [SocialLinks::LAYOUT_KEY, ...array_map(fn ($platform) => $platform.'_url', array_keys(SocialLinks::PLATFORMS))])->delete();
 foreach ([
     PublicTemplate::ACTIVE_KEY => 'classic', PublicTemplate::PREVIOUS_KEY => '', PublicTheme::templateKey('corporate-modern') => '',
     HomeSections::layoutKey('corporate-modern') => '', HomeSections::layoutKey('classic') => '', 'default_og_image' => '',

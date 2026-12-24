@@ -77,9 +77,8 @@ Buka **Section homepage** pada kartu template.
 
 - **Per template** (`template_sections_{key}`): tampil, urutan, latar, judul, deskripsi, dan label tautan section daftar.
 - **Bersama** (`public_home_content`): CTA hero, benefit, agenda, tentang, statistik, dan call to action.
-- Teks dan gambar hero tetap di Pengaturan > Homepage. **Fokus gambar hero** menentukan bagian foto yang dipertahankan saat gambar mengisi area hero.
+- Teks dan gambar hero tetap di Pengaturan > Homepage. **Tampilan gambar hero** Corporate Modern: `cover` (default) memenuhi area dan mengikuti **Fokus gambar hero**; `contain` menampilkan seluruh gambar dengan rasio asli.
 - Benefit dan statistik dapat memiliki ikon dan keterangan opsional.
-- Header CTA muncul dari `contact_url` atau halaman `contact` yang terbit.
 
 Section tanpa isi tidak ditampilkan; tidak ada data contoh bawaan. Agenda yang sudah lewat (zona Asia/Jakarta) disembunyikan otomatis. Statistik menyatu dengan section Tentang bila section itu tampil. Classic mendukung kategori, unggulan, dan terbaru; section lain disimpan tetapi tidak dirender.
 
@@ -88,6 +87,35 @@ URL CTA hanya menerima path internal (`/kelas`) atau `http/https`. Gambar hanya 
 ## Informasi kontak
 
 `/admin/settings` bagian **Informasi Kontak** (izin `settings.manage`) menyimpan `contact_company`, `contact_address`, `contact_phone`, `contact_whatsapp`, `contact_email`, `contact_hours`, dan `contact_maps_url` di tabel `settings`. Semua opsional dan hanya yang terisi yang tampil di footer kedua template. `App\Support\ContactSettings` memvalidasi dan membentuk tautan `tel:`, `mailto:`, `wa.me`, serta Google Maps. Nomor WhatsApp yang diawali `0` dianggap nomor Indonesia (`62`). URL peta hanya menerima domain Google Maps dengan https.
+
+`contact_url` (Alamat halaman kontak) menjadi tujuan tautan Hubungi Kami. Bila kosong, halaman `contact` yang terbit dipakai.
+
+## Header & CTA
+
+Dua tombol opsional per template, disimpan sebagai JSON di `template_header_cta_{key}` dan dibaca oleh `App\Support\HeaderCta`. Field: tampil, label (maks. 30 karakter), URL, ikon, buka di tab baru, dan gaya (solid, outline, warna lembut). Tombol tanpa URL memakai alamat halaman kontak; tanpa keduanya tombol tidak tampil.
+
+Default berasal dari `header_cta` di registry: Classic tanpa tombol, Corporate Modern satu tombol outline Hubungi Kami. Saat layar sempit tombol pindah ke menu mobile. Bila Classic memakai tombol, menu ringkas aktif mulai lebar 1280px. Tombol Masuk dan menu akun tidak dapat diubah di sini.
+
+## Media sosial
+
+`App\Support\SocialLinks` mendukung Facebook, Instagram, LinkedIn, YouTube, TikTok, X, WhatsApp, Telegram, dan GitHub (sudah ada sebelumnya). URL disimpan di key `{platform}_url`; tampil dan urutan di `social_links_layout`. URL baru harus https dan memakai domain platformnya. Nilai lama yang tidak diubah tetap diterima agar tidak menghalangi penyimpanan pengaturan lain.
+
+## Footer dan identitas
+
+`App\Support\FooterSettings` menyimpan data yang dipakai bersama oleh kedua template: `footer_logo_path`, `footer_description`, `footer_copyright` (`{tahun}` diganti tahun berjalan), dan `footer_show_{contact,social,newsletter,navigation,learning,information}`. Nilai kosong memakai teks bawaan template dan semua bagian tampil secara default. Tautan tetap berasal dari halaman Menu. Menyembunyikan newsletter juga menghapus ajakan berlangganan di artikel, karena tautannya menuju footer.
+
+`brand_name` dan `brand_tagline` di bagian Branding mengganti teks brand bawaan di header, footer, newsletter, dan gambar pengganti.
+
+## Engine database
+
+Aktivasi template dan penyimpanan pengaturan memakai transaksi, yang hanya bekerja di InnoDB. Pada MyISAM, penyimpanan yang gagal di tengah tidak dibatalkan. Periksa sebelum deploy:
+
+```bash
+php artisan database:check-engine            # hanya membaca, menampilkan peringatan
+php artisan database:check-engine --strict   # kode keluar 1 bila ada masalah
+```
+
+Perintah ini tidak mengubah apa pun dan tidak ada konversi otomatis. Bila tabel production memakai MyISAM, buat backup, uji di salinan database, lalu jadwalkan `ALTER TABLE nama_tabel ENGINE=InnoDB;` saat maintenance. Atur juga `default_storage_engine=InnoDB` di server agar tabel baru ikut aman.
 
 ## Logo
 
@@ -152,6 +180,9 @@ php tests/browser/seed-public-template.php
 node tests/browser/public-template.mjs matrix:classic
 node tests/browser/public-template.mjs flow
 node tests/browser/public-template.mjs matrix:corporate-modern
+
+# Media sosial, header CTA, footer, dan mode hero; ulangi seeder lebih dulu
+node tests/browser/public-template.mjs settings
 ```
 
 Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah koma). `flow` berakhir dengan Corporate Modern aktif, jadi jalankan sesuai urutan di atas.
@@ -160,6 +191,7 @@ Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah ko
 
 - `public.css` dimuat oleh semua template karena halaman bersama memakainya; Corporate Modern menambah satu stylesheet.
 - Agenda adalah daftar maksimal enam item, bukan modul event.
-- URL media sosial dan `contact_url` belum memiliki form di CMS; nilainya hanya dibaca dari tabel `settings`.
-- Hero mengisi area dengan `object-fit: cover`, jadi foto dengan objek di tepi tetap bisa terpotong; atur Fokus gambar atau gunakan foto landscape.
+- Judul SEO halaman memakai akhiran tetap `| Besofton Insights`; tidak diubah agar SEO yang sudah terindeks tetap sama.
+- Slogan newsletter dan baris kecil di kanan bawah footer Classic masih teks bawaan.
+- Mode cover memotong tepi foto; gunakan contain untuk menampilkan foto utuh.
 - Font memakai Google Fonts, sama seperti sebelumnya, dengan fallback Arial.

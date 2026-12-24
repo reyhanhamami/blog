@@ -2,6 +2,7 @@
     $primary = $sections['hero']['cta_label'] ? [$sections['hero']['cta_label'], $sections['hero']['cta_url']] : ['Jelajahi Artikel', route('search', ['type' => 'articles'], false)];
     $secondary = $sections['hero']['cta2_label'] ? [$sections['hero']['cta2_label'], $sections['hero']['cta2_url']] : ['Jalur Belajar', route('paths.index', [], false)];
     $focus = isset(\App\Support\HomeSections::FOCUS[$sections['hero']['image_focus']]) ? $sections['hero']['image_focus'] : 'center';
+    $fit = $sections['hero']['image_fit'] === 'contain' ? 'contain' : 'cover';
 @endphp
 <section class="cm-hero">
     <div class="cm-hero-copy">
@@ -16,7 +17,7 @@
             <ul class="cm-benefits">@foreach($sections['benefits']['items'] as $benefit)<li>@include('public.shared.icon', ['icon' => $benefit['icon']])<div><strong>{{ $benefit['text'] }}</strong>@if($benefit['description'])<span>{{ $benefit['description'] }}</span>@endif</div></li>@endforeach</ul>
         @endisset
     </div>
-    <div class="cm-hero-visual">
+    <div class="cm-hero-visual{{ $hero['image_url'] && $fit === 'contain' ? ' is-contain' : '' }}">
         <div class="cm-hero-frame">
             @if($hero['image_url'])
                 <img {{ \App\Support\PublicImage::sources($hero['image_url'], '(max-width: 900px) 100vw, 50vw') }} alt="{{ $hero['image_alt'] }}" {{ \App\Support\PublicImage::dimensions($hero['image_url'], 1000, 800) }} style="object-position: {{ $focus }}" loading="eager" fetchpriority="high">

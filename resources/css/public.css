@@ -741,6 +741,27 @@ a.public-card:hover, .public-card:hover { border-color: var(--public-border-ba87
 .public-footer-contact .public-contact-list { display: flex; flex-wrap: wrap; gap: 14px 34px; }
 .public-footer-contact .public-contact-list li { max-width: 340px; }
 
+/* Optional header buttons; absent by default, so the header keeps its original layout. */
+.public-header-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; max-width: 210px; height: 44px; padding: 0 17px; border: 1px solid var(--public-button-bg); border-radius: 999px; background: var(--public-button-bg); color: var(--public-button-text); font-size: 15px; font-weight: 650; line-height: 1.2; }
+.public-header-cta:hover { border-color: var(--public-primary-hover); background: var(--public-primary-hover); }
+.public-header-cta.is-outline { border-color: var(--public-input-border); background: transparent; color: var(--public-header-text); }
+.public-header-cta.is-soft { border-color: var(--public-border); background: var(--public-surface-alt); color: var(--public-text); }
+.public-header-cta:is(.is-outline, .is-soft):hover { border-color: var(--public-focus); background: var(--public-surface); }
+.public-header-cta svg { width: 18px; height: 18px; flex: none; }
+.public-header-cta span, .cm-header-cta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.public-footer-social svg { width: 20px; height: 20px; }
+@media (max-width: 1280px) {
+    /* Buttons need room: switch to the menu earlier, only when a button is shown. */
+    .public-site-header.has-header-cta .public-header-inner { grid-template-columns: 1fr auto auto; gap: 12px; }
+    .public-site-header.has-header-cta :is(.public-desktop-nav, .public-header-actions .public-account-link, .public-header-actions .public-user-menu) { display: none; }
+    .public-site-header.has-header-cta .public-menu-toggle { display: flex; width: 44px; height: 44px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--public-border); border-radius: 50%; background: transparent; cursor: pointer; }
+    .public-site-header.has-header-cta .public-menu-toggle span { width: 18px; height: 2px; }
+    .public-site-header.has-header-cta .public-mobile-menu { position: absolute; top: 100%; left: 0; right: 0; display: flex; flex-direction: column; max-height: calc(100dvh - var(--public-header-height, 82px)); overflow-y: auto; padding: 20px 40px 36px; background: var(--public-header-bg); box-shadow: 0 15px 24px #0002; }
+    .public-site-header.has-header-cta .public-mobile-menu :is(a, form button) { display: block; padding: 14px 4px; border: 0; border-bottom: 1px solid var(--public-border-e9e0d4); font-size: 20px; font-weight: 600; }
+}
+@media (max-width: 960px) { .public-header-cta + .public-header-cta { display: none; } }
+@media (max-width: 760px) { .public-header-cta { display: none; } .public-site-header.has-header-cta .public-mobile-menu { padding-inline: 20px; } }
+
 /* Theme semantics: scope inherited text, headings, links and interactive foregrounds. */
 .public-app :where(h1, h2, h3, h4, h5, h6) { color: var(--public-heading); }
 .public-app :is(.article-takeaways, .article-quiz-cta, .public-course-aside, .home-newsletter, .article-newsletter, .public-footer-newsletter) :where(h1, h2, h3, h4, h5, h6) { color: inherit; }

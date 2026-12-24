@@ -30,15 +30,17 @@ class HomeSections
 
     public const FOCUS = ['center' => 'Tengah', 'top' => 'Atas', 'bottom' => 'Bawah', 'left' => 'Kiri', 'right' => 'Kanan'];
 
+    public const FIT = ['cover' => 'Penuhi area (cover)', 'contain' => 'Tampilkan utuh (contain)'];
+
     /** Choices for select fields, by field type. */
-    public const OPTIONS = ['icon' => self::ICONS, 'focus' => self::FOCUS];
+    public const OPTIONS = ['icon' => self::ICONS, 'focus' => self::FOCUS, 'fit' => self::FIT];
 
     /** Shared content fields: [label, maximum length, type]. */
     public const FIELDS = [
         'hero' => [
             'cta_label' => ['Label CTA utama', 60, 'text'], 'cta_url' => ['URL CTA utama', 2048, 'link'],
             'cta2_label' => ['Label CTA kedua', 60, 'text'], 'cta2_url' => ['URL CTA kedua', 2048, 'link'],
-            'image_focus' => ['Fokus gambar hero', 20, 'focus'],
+            'image_fit' => ['Tampilan gambar hero', 20, 'fit'], 'image_focus' => ['Fokus gambar hero', 20, 'focus'],
         ],
         'about' => [
             'eyebrow' => ['Eyebrow', 80, 'text'], 'heading' => ['Judul', 160, 'text'], 'description' => ['Deskripsi', 1500, 'textarea'],
@@ -213,7 +215,7 @@ class HomeSections
         return match ($type) {
             'link' => ['nullable', 'string', 'max:'.$maximum, 'regex:'.self::LINK_PATTERN],
             'image' => ['nullable', 'url:http,https', 'max:'.$maximum],
-            'icon', 'focus' => ['nullable', Rule::in(array_keys(self::OPTIONS[$type]))],
+            'icon', 'focus', 'fit' => ['nullable', Rule::in(array_keys(self::OPTIONS[$type]))],
             'date' => ['nullable', 'date_format:Y-m-d'],
             default => ['nullable', 'string', 'max:'.$maximum],
         };

@@ -1,0 +1,1 @@
+<a href="{{ $cta['url'] }}" class="{{ $class }}" @if($cta['new_tab']) target="_blank" rel="noopener noreferrer" @elseif($cta['navigate']) wire:navigate @endif>@includeWhen($cta['icon'] !== '', 'public.shared.icon', ['icon' => $cta['icon']])<span>{{ $cta['label'] }}</span></a>

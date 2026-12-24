@@ -16,6 +16,7 @@ class ContactSettings
         'contact_email' => ['Email', 191, ''],
         'contact_hours' => ['Jam operasional', 200, 'Contoh format: Senin–Jumat, 09.00–17.00.'],
         'contact_maps_url' => ['URL Google Maps', 2048, 'Tautan https dari tombol Bagikan di Google Maps.'],
+        'contact_url' => ['Alamat halaman kontak', 2048, 'Tujuan tautan Hubungi Kami, misalnya /contact. Kosongkan untuk memakai halaman contact bila sudah terbit.'],
     ];
 
     private const MAPS_PATTERN = '~\Ahttps://(?:maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.[a-z]{2,3}(?:\.[a-z]{2})?/|(?:www\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?/maps(?:[/?]|\z))[^\s<>"]*\z~i';
@@ -34,6 +35,7 @@ class ContactSettings
         $rules['contact_phone'][] = $digits('Nomor telepon berisi 5–15 angka dan hanya boleh memakai spasi, tanda hubung, titik, kurung, atau + di awal.', fn ($value) => self::digits($value) !== null);
         $rules['contact_whatsapp'][] = $digits('Gunakan nomor WhatsApp yang valid, diawali 0, 62, atau kode negara dengan tanda +.', fn ($value) => self::whatsappNumber($value) !== null);
         $rules['contact_email'][] = 'email:rfc';
+        $rules['contact_url'][] = 'regex:'.HomeSections::LINK_PATTERN;
         $rules['contact_maps_url'][] = 'regex:'.self::MAPS_PATTERN;
 
         return $rules;
@@ -41,7 +43,7 @@ class ContactSettings
 
     public static function messages(): array
     {
-        return ['contact_email.email' => 'Gunakan alamat email yang valid.', 'contact_maps_url.regex' => 'Gunakan tautan https dari Google Maps.'];
+        return ['contact_email.email' => 'Gunakan alamat email yang valid.', 'contact_url.regex' => 'Gunakan alamat internal seperti /contact atau URL http/https.', 'contact_maps_url.regex' => 'Gunakan tautan https dari Google Maps.'];
     }
 
     public static function values(): array

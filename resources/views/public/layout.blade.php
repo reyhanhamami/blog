@@ -11,6 +11,7 @@ $publicTheme = \App\Support\PublicTemplate::colors();
 $customLogo = \App\Support\Branding::hasCustomLogo();
 $logoUrl = $customLogo ? \App\Support\Branding::logoUrl() : \App\Support\Branding::defaultMarkUrl();
 $contactCompany = Setting::valueFor('contact_company');
+$showContact = \App\Support\FooterSettings::shows('contact');
 $contactItems = \App\Support\ContactSettings::items();
 $headerLinks = Menu::links('header')->filter(fn ($link) => $link->parent_id === null && $link->url !== '/cari')->values();
 if ($headerLinks->isEmpty()) {
@@ -25,12 +26,12 @@ $contactIsExternal = $contactUrl && preg_match('~^https?://~i', $contactUrl);
 if ($contactUrl && ! $contactIsExternal && ! str_starts_with($contactUrl, '/')) {
     $contactUrl = '';
 }
-$socialLinks = collect([
-    'Instagram' => Setting::valueFor('instagram_url'),
-    'LinkedIn' => Setting::valueFor('linkedin_url'),
-    'YouTube' => Setting::valueFor('youtube_url'),
-    'GitHub' => Setting::valueFor('github_url'),
-])->filter(fn ($url) => (bool) preg_match('~^https?://~i', $url));
+$footer = \App\Support\FooterSettings::class;
+$socialLinks = $footer::shows('social') ? \App\Support\SocialLinks::visible() : [];
+$headerCtas = \App\Support\HeaderCta::visible($templateKey, $contactUrl);
+$footerCustomLogo = $customLogo || \App\Support\Branding::footerLogoUrl();
+$footerLogoUrl = \App\Support\Branding::footerLogoUrl() ?? $logoUrl;
+$brandName = \App\Support\Branding::name('Besofton');
 $resolvedTitle = trim($__env->yieldContent('seo_title', $siteName.' | Artikel dan tutorial teknologi'));
 $resolvedDescription = trim($__env->yieldContent('seo_description', Setting::valueFor('default_description', 'Artikel dan tutorial teknologi dari Besofton Insights.')));
 $canonicalUrl = \App\Support\PublicSeo::canonical($__env->yieldContent('canonical', url()->current()));
