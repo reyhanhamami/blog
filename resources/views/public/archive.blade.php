@@ -1,6 +1,6 @@
 @extends('public.layout')
-@section('seo_title', $title.' | Besofton Insights')
-@section('seo_description', $description ?: $title.' di Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title($title))
+@section('seo_description', $description ?: $title.' di '.\App\Support\Branding::name())
 @section('robots', $noindex ? 'noindex,follow' : 'index,follow')
 @push('head')
 @if(isset($entity) && $entity instanceof \App\Models\Author)

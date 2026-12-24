@@ -25,7 +25,7 @@ export function initSeoAnalyzer(form) {
         const authorOption = author?.options[author.selectedIndex];
         const references = [...form.querySelectorAll('[data-reference-row]')].filter(row => row.querySelector('[name$="[title]"]')?.value.trim()).map(row => row.querySelector('[name$="[url]"]')?.value.trim()).filter(validReference);
         return {
-            siteUrl: panel.dataset.siteUrl, title: value('title'), slug: value('slug'), excerpt: value('excerpt'), content: value('content'),
+            siteUrl: panel.dataset.siteUrl, siteName: panel.dataset.siteName, titleSuffix: panel.dataset.titleSuffix, title: value('title'), slug: value('slug'), excerpt: value('excerpt'), content: value('content'),
             seoTitle: value('seo_title'), seoDescription: value('seo_description'), focusKeyphrase: value('focus_keyphrase'),
             featuredImage: value('featured_image'), featuredAlt: value('featured_image_alt'), ogImage: value('og_image'),
             directAnswer: value('direct_answer'), keyTakeaways: value('key_takeaways'), category: value('category_id'),

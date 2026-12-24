@@ -1,5 +1,5 @@
 @extends('public.layout')
-@section('seo_title', $path->title.' | Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title($path->title))
 @section('seo_description', $path->description ?: $path->title)
 @section('content')
 <div class="public-shell">

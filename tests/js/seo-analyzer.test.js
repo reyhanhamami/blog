@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeKeyphrase, countKeyphrase, classifyLink, groupStatus, sentenceLengths, resolvedDescription, validReference, analyzeArticle } from '../../resources/js/admin/seo-analyzer.js';
+import { normalizeKeyphrase, countKeyphrase, classifyLink, groupStatus, sentenceLengths, resolvedDescription, validReference, analyzeArticle, brandedTitle } from '../../resources/js/admin/seo-analyzer.js';
 import { headingStructure } from '../../resources/js/admin/heading-structure.js';
 
 test('normalizes Indonesian focus keyphrases across case, punctuation, and hyphens', () => {
@@ -18,6 +18,14 @@ test('custom SEO titles render exactly while fallback site suffix is counted onc
     assert.equal(branded.preview.title, 'Judul | Besofton Insights');
 });
 
+test('title preview follows the configured site name, separator and suffix switch', () => {
+    const kgn = { siteName: 'KGN Institute', titleSuffix: ' - KGN Institute' };
+    assert.equal(analyzeArticle(state(kgn), facts()).preview.title, 'Cara Deploy Docker - KGN Institute');
+    assert.equal(analyzeArticle(state({ ...kgn, titleSuffix: '' }), facts()).preview.title, 'Cara Deploy Docker');
+    assert.equal(brandedTitle('Judul | kgn institute', kgn.siteName, kgn.titleSuffix), 'Judul | kgn institute');
+    assert.equal(brandedTitle('KGN Institute', kgn.siteName, kgn.titleSuffix), 'KGN Institute');
+});
+
 test('counts repeated whole phrases without matching word fragments', () => {
     assert.equal(countKeyphrase('Prompt AI. prompt-AI untuk coding; prompt ai.', 'prompt ai'), 3);
     assert.equal(countKeyphrase('pemrograman dan programmer', 'program'), 0);
@@ -32,7 +40,7 @@ test('a critical problem controls the summary while lesser suggestions remain gu
 });
 
 const facts = (text = '') => ({ text, plainText: text, headings: [], paragraphs: text ? [text] : [], intro: text, links: { internal: 0, external: 0 }, images: [], sentences: sentenceLengths([text]), longSections: [text.split(/\s+/).length], hasList: false, wordCount: text.trim() ? text.trim().split(/\s+/).length : 0 });
-const state = overrides => ({ siteUrl: 'https://besofton.id', title: 'Cara Deploy Docker', slug: 'cara-deploy-docker', excerpt: 'Pelajari cara deploy Docker ke server production dengan aman.', seoTitle: '', seoDescription: '', focusKeyphrase: '', featuredImage: '', featuredAlt: '', ogImage: '', directAnswer: '', keyTakeaways: '', category: '', author: '', authorFallback: 'Tim Besofton', authorBio: false, topicCount: 0, sourceCount: 0, status: 'draft', postExists: false, savedDate: '', publishedDate: '', scheduledDate: '', contentType: 'tutorial', noindex: false, ...overrides });
+const state = overrides => ({ siteName: 'Besofton Insights', titleSuffix: ' | Besofton Insights', siteUrl: 'https://besofton.id', title: 'Cara Deploy Docker', slug: 'cara-deploy-docker', excerpt: 'Pelajari cara deploy Docker ke server production dengan aman.', seoTitle: '', seoDescription: '', focusKeyphrase: '', featuredImage: '', featuredAlt: '', ogImage: '', directAnswer: '', keyTakeaways: '', category: '', author: '', authorFallback: 'Tim Besofton', authorBio: false, topicCount: 0, sourceCount: 0, status: 'draft', postExists: false, savedDate: '', publishedDate: '', scheduledDate: '', contentType: 'tutorial', noindex: false, ...overrides });
 const rule = (analysis, id) => analysis.results.find(item => item.id === id);
 
 test('public description and title fallbacks count as ready without hiding length guidance', () => {

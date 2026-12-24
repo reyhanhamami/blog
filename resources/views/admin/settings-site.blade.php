@@ -52,7 +52,7 @@
     <div><h2 class="text-xl font-semibold">Footer</h2><p class="mt-1 text-sm text-slate-500">Dipakai oleh kedua template dengan susunan masing-masing. Tautan menu diatur di <a class="text-indigo-700 underline" href="{{ route('admin.menus.index') }}">Menu</a>.</p></div>
     <div class="min-w-0 space-y-3">
         <label class="form-label" for="footer_logo">Logo footer</label>
-        <div class="flex h-36 max-w-80 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-4"><img src="{{ $footerLogo ?? $logoUrl }}" data-branding-preview="footer_logo" data-current-src="{{ $footerLogo ?? $logoUrl }}" alt="Pratinjau logo footer" class="h-full w-full object-contain"></div>
+        <div class="flex h-36 max-w-80 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-4"><img @if($footerLogo ?? $logoUrl) src="{{ $footerLogo ?? $logoUrl }}" @endif data-branding-preview="footer_logo" data-current-src="{{ $footerLogo ?? $logoUrl }}" alt="Pratinjau logo footer" class="h-full w-full object-contain"></div>
         <p class="text-xs text-slate-500">{{ $footerLogo ? 'Logo footer khusus aktif' : 'Mengikuti logo utama' }}</p>
         <input class="form-input" id="footer_logo" name="footer_logo" type="file" accept="image/png,image/jpeg,image/webp" data-branding-upload="footer_logo" aria-describedby="footer-logo-help">
         <p id="footer-logo-help" class="text-xs text-slate-500" data-branding-selected="footer_logo">PNG, JPG, JPEG, atau WebP · maks. 4 MB · lebar min. 100 piksel.</p>
@@ -61,13 +61,14 @@
     </div>
     @foreach(FooterSettings::TEXTS as $key => [$label, $maximum, $help])
         <div><label class="form-label" for="{{ $key }}">{{ $label }}</label>
-            @if($key === 'footer_description')<textarea class="form-input" id="{{ $key }}" name="{{ $key }}" rows="3" maxlength="{{ $maximum }}">{{ old($key, \App\Models\Setting::valueFor($key)) }}</textarea>
-            @else<input class="form-input" id="{{ $key }}" name="{{ $key }}" maxlength="{{ $maximum }}" value="{{ old($key, \App\Models\Setting::valueFor($key)) }}">@endif
+            @if($key === 'footer_description')<textarea class="form-input" id="{{ $key }}" name="{{ $key }}" rows="3" maxlength="{{ $maximum }}">{{ old($key, FooterSettings::formValue($key)) }}</textarea>
+            @else<input class="form-input" id="{{ $key }}" name="{{ $key }}" maxlength="{{ $maximum }}" value="{{ old($key, FooterSettings::formValue($key)) }}">@endif
             <p class="mt-1 text-xs text-slate-500">{{ $help }}</p>@error($key)<p class="error" role="alert">{{ $message }}</p>@enderror</div>
     @endforeach
     <fieldset class="min-w-0"><legend class="form-label">Bagian yang ditampilkan</legend>
         <div class="grid gap-3 md:grid-cols-2">
             @foreach(FooterSettings::PARTS as $part => [$label, $help])
+                @continue($part === 'newsletter'){{-- Set in the Newsletter section. --}}
                 <label class="flex items-start gap-2 text-sm"><input type="hidden" name="{{ FooterSettings::key($part) }}" value="0"><input class="mt-1" type="checkbox" name="{{ FooterSettings::key($part) }}" value="1" @checked(old(FooterSettings::key($part), FooterSettings::shows($part)))><span><strong>{{ $label }}</strong>@if($help)<span class="block text-xs text-slate-500">{{ $help }}</span>@endif</span></label>
             @endforeach
         </div>

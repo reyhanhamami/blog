@@ -1,5 +1,5 @@
 @extends('public.layout')
-@section('seo_title', 'Akun pembaca | Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title('Akun pembaca'))
 @section('robots', 'noindex,nofollow')
 @section('content')
 <div class="public-shell">

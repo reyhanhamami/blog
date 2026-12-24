@@ -1,4 +1,4 @@
-Buka tautan berikut untuk berhenti berlangganan Besofton Insights:
+Buka tautan berikut untuk berhenti berlangganan {!! \App\Support\Branding::name() !!}:
 
 {{ $url }}
 

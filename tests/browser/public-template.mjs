@@ -1,5 +1,5 @@
 // Template Manager QA. Uses an installed playwright-core and Chromium; no application dependency.
-// Usage: node tests/browser/public-template.mjs [flow|settings|matrix:classic|matrix:corporate-modern]
+// Usage: node tests/browser/public-template.mjs [flow|settings|brand|matrix:classic|matrix:corporate-modern]
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -17,6 +17,7 @@ const errors = [];
 async function context(baseURL, width = 1440) {
     const created = await browser.newContext({ baseURL, userAgent, viewport: { width, height: 900 } });
     await created.route('https://i.ytimg.com/**', route => route.fulfill({ contentType: 'image/png', body: pixel }));
+    created.setDefaultTimeout(12000);
     created.on('page', page => {
         page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
         page.on('console', message => { if (message.type() === 'error' && !message.location().url?.endsWith('/tidak-ada-halaman')) errors.push(`${page.url()}: ${message.text()}`); });
@@ -231,6 +232,70 @@ async function settings() {
     console.log('Settings passed.');
 }
 
+/** Rebrands the site through the CMS and checks that no visitor-facing text or artwork keeps the old brand. */
+async function brand() {
+    const admin = await context(bases[0]);
+    const page = await admin.newPage();
+    await page.goto('/admin/login');
+    await page.locator('#email').fill('theme-qa@example.test');
+    await page.locator('#password').fill('Theme-QA-local-only');
+    await Promise.all([page.waitForURL('**/admin'), page.getByRole('button', { name: 'Masuk', exact: true }).click()]);
+    await page.goto('/admin/settings');
+    await page.locator('#site_name').fill('KGN Institute');
+    await page.locator('#newsletter_heading').fill('Kabar KGN Institute');
+    await page.locator('#newsletter_button').fill('Berlangganan');
+    await page.locator('#footer_credit').fill('Website oleh Tim QA');
+    // Two image fields share one picker; choosing one must not change the other.
+    const hero = await page.locator('#homepage [data-home-image-value]').inputValue();
+    await page.locator('#seo [data-home-image-choose]').click();
+    await page.locator('[data-home-picker-tab="url"]').click();
+    await page.locator('[data-home-picker-url]').fill(`${bases[0]}/images/grid-image/image-02.png`);
+    await page.locator('[data-home-picker-apply]').click();
+    assert.match(await page.locator('#seo [data-home-image-value]').inputValue(), /image-02/);
+    assert.equal(await page.locator('#homepage [data-home-image-value]').inputValue(), hero);
+    for (const id of ['branding', 'seo', 'newsletter']) await page.locator(`#${id}`).screenshot({ path: `${out}/brand-cms-${id}.png` });
+    await page.getByRole('button', { name: 'Simpan pengaturan' }).click();
+    await page.getByText('Pengaturan homepage berhasil diperbarui.').waitFor();
+
+    const urls = ['/', '/template-qa-0', '/kategori', '/cari', '/login', '/register', '/tidak-ada-halaman'];
+    const inspect = async template => Promise.all([1440, 390].map(async (width, index) => {
+        const visitor = await context(bases[index % bases.length], width);
+        const tab = await visitor.newPage();
+        for (const url of urls) {
+            await tab.goto(url);
+            const where = `${template} ${width} ${url}`;
+            const found = await tab.evaluate(() => ({
+                text: document.title + document.body.innerText + [...document.querySelectorAll('[aria-label], [alt], [placeholder]')].map(node => [node.ariaLabel, node.alt, node.placeholder].join(' ')).join(' ') + [...document.querySelectorAll('meta[content]')].map(node => node.content).join(' '),
+                images: [...document.images].map(image => image.currentSrc || image.src),
+                broken: [...document.images].filter(image => image.complete && image.currentSrc && !image.naturalWidth).length,
+                initials: document.querySelectorAll('.public-brand-initial').length,
+                overflow: document.documentElement.scrollWidth > innerWidth,
+            }));
+            assert.equal(/besofton/i.test(found.text.replaceAll('besofton_visitor', '')), false, `${where}: ${found.text.match(/.{0,60}besofton.{0,40}/i)?.[0]}`);
+            assert.ok(found.text.includes('KGN Institute'), where);
+            assert.equal(found.images.some(src => src.includes('besofton-mark')), false, where);
+            assert.deepEqual([found.broken, found.initials, found.overflow], [0, 2, false], where);
+        }
+        await tab.goto('/');
+        await tab.screenshot({ path: `${out}/brand-${template}-${width}.png`, fullPage: true });
+        await visitor.close();
+    }));
+    await inspect('classic');
+    await page.locator('[data-template-card="corporate-modern"]').getByRole('button', { name: 'Pilih Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan Aktifkan Template' }).click();
+    await page.getByRole('button', { name: 'Simpan dan aktifkan', exact: true }).click();
+    await page.getByText('Corporate Modern sekarang aktif.').waitFor();
+    await inspect('corporate-modern');
+    await page.getByRole('button', { name: 'Kembali ke Besofton Classic' }).click();
+    await page.getByRole('button', { name: 'Kembalikan template' }).click();
+    await page.getByText('Besofton Classic sekarang aktif.').waitFor();
+    // The article analyzer previews the configured title.
+    await page.goto('/admin/posts');
+    await page.locator('a[href*="/posts/"][href$="/edit"]').first().click();
+    await page.waitForFunction(() => document.querySelector('[data-analysis-preview-title]')?.textContent.endsWith(' | KGN Institute'));
+    console.log('Brand passed.');
+}
+
 async function matrix(expected) {
     const urls = ['/', '/theme-qa-article', '/kategori', '/kategori/theme-qa', '/cari', '/cari?q=digital', '/topik', '/video', '/video/theme-qa-video', '/belajar', '/belajar/theme-qa-path', '/kelas', '/kelas/theme-qa-course', '/kelas/theme-qa-course/pelajaran/1', '/kuis/theme-qa-quiz', '/about', '/login', '/register', '/tidak-ada-halaman'];
     let checks = 0;
@@ -296,6 +361,7 @@ try {
     const mode = process.argv[2] || 'flow';
     if (mode === 'flow') await flow();
     else if (mode === 'settings') await settings();
+    else if (mode === 'brand') await brand();
     else await matrix(mode.split(':')[1]);
     assert.deepEqual(errors, [], 'no browser errors');
 } catch (error) {

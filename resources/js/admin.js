@@ -41,17 +41,14 @@ function initBrandingPreviews() {
 
 function initHomepageHeroPicker() {
     const picker = document.querySelector('[data-home-hero-picker]');
-    const field = document.querySelector('[data-home-hero-image]');
-    // One image field per page; its alt input is named by data-alt-input.
-    if (!picker || !field || picker.dataset.bound) return;
+    const fields = [...document.querySelectorAll('[data-home-hero-image]')];
+    if (!picker || !fields.length || picker.dataset.bound) return;
     picker.dataset.bound = '1';
     const get = selector => picker.querySelector(selector);
-    const value = field.querySelector('[data-home-image-value]');
-    const preview = field.querySelector('[data-home-image-preview]');
-    const empty = field.querySelector('[data-home-image-empty]');
-    const choose = field.querySelector('[data-home-image-choose]');
-    const clear = field.querySelector('[data-home-image-clear]');
-    const alt = document.getElementById(field.dataset.altInput || 'home_hero_image_alt');
+    // The field whose button was pressed last; each names its alt input with data-alt-input.
+    let field = fields[0];
+    const part = name => field.querySelector(`[data-home-image-${name}]`);
+    const altInput = () => document.getElementById(field.dataset.altInput ?? 'home_hero_image_alt');
     let tab = 'url';
     let selectedMedia = null;
     let objectUrl = null;
@@ -76,16 +73,18 @@ function initHomepageHeroPicker() {
         else image.removeAttribute('src');
     }
     function setImage(url, imageAlt = '') {
-        const previousUrl = value.value;
-        value.value = url;
+        const preview = part('preview');
+        const previousUrl = part('value').value;
+        part('value').value = url;
         preview.hidden = !url;
-        empty.hidden = !!url;
+        part('empty').hidden = !!url;
         if (url) preview.src = url;
         else preview.removeAttribute('src');
-        clear.hidden = !url;
-        choose.textContent = url ? 'Ganti gambar' : 'Pilih gambar';
-        if (imageAlt) alt.value = imageAlt;
-        else if (url !== previousUrl) alt.value = '';
+        part('clear').hidden = !url;
+        part('choose').textContent = url ? 'Ganti gambar' : 'Pilih gambar';
+        const alt = altInput();
+        if (alt && imageAlt) alt.value = imageAlt;
+        else if (alt && url !== previousUrl) alt.value = '';
     }
     function chooseTab(next) {
         tab = next;
@@ -94,17 +93,20 @@ function initHomepageHeroPicker() {
         error();
         if (next === 'library') gallery.load();
     }
-    choose.addEventListener('click', () => {
+    const open = () => {
         selectedMedia = null;
         releaseObjectUrl();
         if (get('[data-home-picker-file]')) get('[data-home-picker-file]').value = '';
-        if (get('[data-home-picker-alt]')) get('[data-home-picker-alt]').value = alt.value;
-        get('[data-home-picker-url]').value = value.value;
-        showPreview(value.value);
-        chooseTab(value.value ? 'url' : get('[data-home-picker-tab]')?.dataset.homePickerTab || 'url');
+        if (get('[data-home-picker-alt]')) get('[data-home-picker-alt]').value = altInput()?.value || '';
+        get('[data-home-picker-url]').value = part('value').value;
+        showPreview(part('value').value);
+        chooseTab(part('value').value ? 'url' : get('[data-home-picker-tab]')?.dataset.homePickerTab || 'url');
         picker.showModal();
+    };
+    fields.forEach(item => {
+        item.querySelector('[data-home-image-choose]').addEventListener('click', () => { field = item; open(); });
+        item.querySelector('[data-home-image-clear]').addEventListener('click', () => { field = item; setImage(''); });
     });
-    clear.addEventListener('click', () => setImage(''));
     picker.querySelectorAll('[data-home-picker-tab]').forEach(button => button.addEventListener('click', () => {
         selectedMedia = null;
         chooseTab(button.dataset.homePickerTab);

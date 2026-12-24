@@ -1,6 +1,6 @@
 @extends(request()->is('admin*') && auth()->check() ? 'admin.layout' : 'public.layout')
 @section('title', 'Akses ditolak')
-@section('seo_title', 'Akses tidak tersedia | Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title('Akses tidak tersedia'))
 @section('robots', 'noindex,nofollow')
 @section('content')
 @if(request()->is('admin*') && auth()->check())

@@ -37,8 +37,10 @@ class HomeHeroSettings
         foreach ($values as $key => $value) {
             $hero[substr($key, strlen('home_hero_'))] = $value;
         }
+        $hero['eyebrow'] = Branding::replaceBundled($hero['eyebrow'], self::DEFAULTS['home_hero_eyebrow'], Branding::name());
+        $hero['black_label'] = Branding::replaceBundled($hero['black_label'], self::DEFAULTS['home_hero_black_label'], Branding::name());
         $hero['image_url'] = $hero['image'];
-        $hero['image_alt'] = $hero['image_alt'] ?: 'Besofton Insights';
+        $hero['image_alt'] = $hero['image_alt'] ?: Branding::siteName();
         $hero['black_label_lines'] = self::lines($hero['black_label']);
         $hero['white_notes'] = array_slice(self::lines($hero['white_notes']), 0, 4);
 

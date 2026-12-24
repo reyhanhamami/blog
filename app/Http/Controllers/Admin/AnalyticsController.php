@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Services\Analytics\AnalyticsReport;
 use App\Services\Analytics\ReportPeriod;
+use App\Support\Branding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AnalyticsController extends Controller
 {
@@ -50,7 +52,7 @@ class AnalyticsController extends Controller
             DB::transaction(function () use ($request, $report) {
                 $this->writeCsv($this->data($request, $report));
             });
-        }, 'besofton-analytics-'.$period->to->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+        }, Str::slug(Branding::name('Besofton')).'-analytics-'.$period->to->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }
 
     private function writeCsv(array $data): void
@@ -67,7 +69,7 @@ class AnalyticsController extends Controller
             }, $cells);
             fputcsv($stream, $cells, ';', '"', '');
         };
-        $write(['Besofton Insights', 'Visitor Analytics']);
+        $write([Branding::name(), 'Visitor Analytics']);
         $write(['Dibuat WIB', now('Asia/Jakarta')->format('Y-m-d H:i:s')]);
         $write(['Periode tercatat', $data['period']->from->toDateString(), $data['period']->to->toDateString()]);
         $write(['Analytics tersedia sejak', $data['period']->startedAt->toIso8601String()]);

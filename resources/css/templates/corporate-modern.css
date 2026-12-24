@@ -286,3 +286,5 @@
 /* The bundled mark is self-contained on light and dark headers. */
 .template-corporate-modern .cm-brand .public-brand-mark-default { background: transparent; }
 .template-corporate-modern .cm-brand .public-brand-mark-default img { padding: 0; }
+.template-corporate-modern .cm-newsletter .newsletter-form button.has-label { width: auto; border-radius: 8px; }
+.template-corporate-modern .cm-copyright p + p { margin-top: 4px; }

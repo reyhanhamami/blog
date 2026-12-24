@@ -1,11 +1,11 @@
 @extends('public.layout')
-@section('seo_title', $title.' | Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title($title))
 @section('seo_description', $description)
 @section('canonical', url()->current())
 @section('content')
 <div class="public-shell">
     <nav aria-label="Breadcrumb" class="public-breadcrumb"><a wire:navigate href="{{ route('home') }}">Beranda</a><span>/</span><span aria-current="page">{{ $title }}</span></nav>
-    <header class="public-page-hero"><p class="public-kicker">BESOFTON INSIGHTS</p><h1>{{ $title }}</h1><p>{{ $description }}</p></header>
+    <header class="public-page-hero"><p class="public-kicker">{{ \App\Support\Branding::name('BESOFTON INSIGHTS') }}</p><h1>{{ $title }}</h1><p>{{ $description }}</p></header>
     <section class="public-section" aria-label="{{ $title }}">
         <div class="public-card-grid">
             @forelse($items as $item)
@@ -54,7 +54,7 @@
                         @break
                 @endswitch
             @empty
-                <div class="public-empty"><p>Konten belum tersedia. Jelajahi artikel Besofton Insights sambil menunggu materi baru.</p><a wire:navigate href="{{ route('home') }}" class="public-outline-button">Ke Insights</a></div>
+                <div class="public-empty"><p>Konten belum tersedia. Jelajahi artikel {{ \App\Support\Branding::name() }} sambil menunggu materi baru.</p><a wire:navigate href="{{ route('home') }}" class="public-outline-button">Ke Insights</a></div>
             @endforelse
         </div>
         <div class="public-pagination">{{ $items->links('public.partials.pagination') }}</div>

@@ -19,7 +19,7 @@ const WS_TEMPLATES = ['classic', 'corporate-modern'];
 
 function saveWebsite(array $values)
 {
-    return test()->actingAs(User::factory()->create(['role' => 'superadmin']))->patch(route('admin.settings.update'), ['site_name' => 'Situs'] + $values);
+    return test()->actingAs(User::factory()->create(['role' => 'superadmin']))->patch(route('admin.settings.update'), ['site_name' => 'Besofton Insights'] + $values);
 }
 
 function showTemplate(string $template): void

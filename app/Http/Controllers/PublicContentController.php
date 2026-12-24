@@ -17,6 +17,7 @@ use App\Services\ContentDiscoveryService;
 use App\Services\HomepageContentService;
 use App\Services\PublicSitemap;
 use App\Services\QuizGrader;
+use App\Support\Branding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -101,7 +102,7 @@ class PublicContentController extends Controller
     {
         $videos = Video::published()->latest('published_at')->paginate(12);
 
-        return view('public.discovery', ['kind' => 'videos', 'title' => 'Video', 'description' => 'Tonton penjelasan dan tutorial dari koleksi Besofton Insights.', 'items' => $videos]);
+        return view('public.discovery', ['kind' => 'videos', 'title' => 'Video', 'description' => 'Tonton penjelasan dan tutorial dari koleksi '.Branding::name().'.', 'items' => $videos]);
     }
 
     public function search(Request $request, ContentDiscoveryService $discovery)

@@ -2,7 +2,7 @@
 @section('title', 'Users & Access')
 @section('content')
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <div><p class="text-sm font-semibold text-indigo-700">MANAJEMEN</p><h1 class="text-3xl font-bold">Users & Access</h1><p class="mt-2 text-sm text-slate-500">Kelola akun pengguna dan akses ke Besofton Insights CMS.</p></div>
+    <div><p class="text-sm font-semibold text-indigo-700">MANAJEMEN</p><h1 class="text-3xl font-bold">Users & Access</h1><p class="mt-2 text-sm text-slate-500">Kelola akun pengguna dan akses ke {{ \App\Support\Branding::name() }} CMS.</p></div>
     @if($tab === 'users') @can('users.create')<a wire:navigate href="{{ route('admin.users.create') }}" class="btn-primary">+ Tambah User</a>@endcan
     @else @can('roles.manage')<a wire:navigate href="{{ route('admin.roles.create') }}" class="btn-primary">+ Tambah Role</a>@endcan @endif
 </div>

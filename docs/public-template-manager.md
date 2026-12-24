@@ -104,7 +104,35 @@ Default berasal dari `header_cta` di registry: Classic tanpa tombol, Corporate M
 
 `App\Support\FooterSettings` menyimpan data yang dipakai bersama oleh kedua template: `footer_logo_path`, `footer_description`, `footer_copyright` (`{tahun}` diganti tahun berjalan), dan `footer_show_{contact,social,newsletter,navigation,learning,information}`. Nilai kosong memakai teks bawaan template dan semua bagian tampil secara default. Tautan tetap berasal dari halaman Menu. Menyembunyikan newsletter juga menghapus ajakan berlangganan di artikel, karena tautannya menuju footer.
 
-`brand_name` dan `brand_tagline` di bagian Branding mengganti teks brand bawaan di header, footer, newsletter, dan gambar pengganti.
+`footer_bottom_text` berbeda dari teks lain: bila dikosongkan, teksnya tersembunyi. Teks bawaannya hanya tampil di Classic. `footer_credit` opsional dan dapat disembunyikan.
+
+## White-label
+
+Satu source code dipakai untuk banyak client. Semua identitas publik dibaca dari `App\Support\Branding`.
+
+| Pengaturan | Dipakai untuk |
+| --- | --- |
+| `site_name` (Nama website) | Judul halaman, Open Graph, structured data, RSS, email newsletter, judul CMS |
+| `brand_name` (opsional) | Teks di samping logo, footer, newsletter. Kosong berarti mengikuti Nama website |
+| `brand_tagline` (opsional) | Teks kecil di bawah brand pada Classic |
+
+Mengubah Nama website sudah cukup untuk mengganti seluruh teks brand. Selama nama brand tidak memuat "Besofton", aset milik Besofton (simbol lampu, favicon B, dan slogan) tidak ditampilkan. Tanpa logo, inisial brand yang tampil. Teks bawaan yang pernah disimpan seeder (`home_hero_eyebrow`, `home_hero_black_label`, `default_description`) dianggap belum diisi; teks yang ditulis admin tidak pernah diubah.
+
+Langkah client baru:
+
+1. Atur `APP_NAME`, `APP_URL`, `MAIL_FROM_NAME`, dan `MAIL_FROM_ADDRESS` di `.env`. Email reset password memakai `APP_NAME`.
+2. Isi Identitas Website, logo, favicon, SEO Global, dan kontak di `/admin/settings`.
+3. Ganti isi halaman Tentang, Kebijakan Privasi, dan Kebijakan Editorial. Seeder instalasi baru mengisinya dengan teks Besofton.
+
+Sengaja tidak diganti: nama class dan namespace, cookie `besofton_visitor`, key draft di browser, class CSS `prose-besofton`, serta nama template Besofton Classic di CMS.
+
+## SEO global
+
+`App\Support\SeoSettings` menyimpan `seo_site_name`, `seo_home_title`, `seo_title_separator`, `seo_title_suffix`, dan memakai `default_description` serta `default_og_image` yang sudah ada. `SeoSettings::title()` menambahkan nama situs satu kali. Judul dan deskripsi SEO yang ditulis di artikel dipakai apa adanya. Preview di SEO analyzer memakai aturan yang sama (`brandedTitle()` di `seo-analyzer.js`); ubah keduanya bersamaan.
+
+## Newsletter
+
+`App\Support\NewsletterSettings` menyimpan teks form dan ajakan di artikel (`newsletter_*`). Visibilitas memakai `footer_show_newsletter`. Alur berlangganan tidak berubah.
 
 ## Engine database
 
@@ -183,15 +211,18 @@ node tests/browser/public-template.mjs matrix:corporate-modern
 
 # Media sosial, header CTA, footer, dan mode hero; ulangi seeder lebih dulu
 node tests/browser/public-template.mjs settings
+
+# Ganti brand ke KGN Institute dan pindai sisa teks Besofton; ulangi seeder lebih dulu
+node tests/browser/public-template.mjs brand
 ```
 
 Set `PLAYWRIGHT_MODULE`, `THEME_QA_CHROMIUM`, dan `TEMPLATE_QA_URLS` (dipisah koma). `flow` berakhir dengan Corporate Modern aktif, jadi jalankan sesuai urutan di atas.
 
 ## Batasan
 
+- **Docker dan upload:** logo, favicon, dan media disimpan di `public/uploads`. Pada `Dockerfile` dan `docker-compose.yml` saat ini folder itu tidak dimiliki `www-data`, tidak memakai volume, dan tidak dibagi ke container `web`. Sebelum production di Docker, siapkan volume bersama untuk `/var/www/html/public/uploads` di `app` (dapat ditulis `www-data`) dan `web` (baca saja). cPanel tidak terpengaruh.
 - `public.css` dimuat oleh semua template karena halaman bersama memakainya; Corporate Modern menambah satu stylesheet.
 - Agenda adalah daftar maksimal enam item, bukan modul event.
-- Judul SEO halaman memakai akhiran tetap `| Besofton Insights`; tidak diubah agar SEO yang sudah terindeks tetap sama.
-- Slogan newsletter dan baris kecil di kanan bawah footer Classic masih teks bawaan.
+- Istilah umum seperti "Insights" pada menu bawaan dan beberapa judul halaman bukan nama brand; menu dapat diubah di halaman Menu.
 - Mode cover memotong tepi foto; gunakan contain untuk menampilkan foto utuh.
 - Font memakai Google Fonts, sama seperti sebelumnya, dengan fallback Arial.

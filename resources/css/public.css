@@ -730,6 +730,13 @@ a.public-card:hover, .public-card:hover { border-color: var(--public-border-ba87
 /* The bundled mark fits its box; no offset crop, so it cannot slide out of view. */
 .public-brand .public-brand-mark-default img { position: static; width: 100%; height: 100%; padding: 4px; object-fit: contain; }
 
+/* A brand without a logo shows its initial. */
+.public-brand-initial { display: grid; place-items: center; width: 100%; height: 100%; background: var(--public-secondary); color: var(--public-on-secondary); font-size: 22px; font-weight: 800; line-height: 1; }
+/* Arrow button by default; wider when the CMS sets a label. */
+.public-body .newsletter-form button.has-label { width: auto; max-width: 48%; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 650; line-height: 1.2; }
+
+@media (max-width: 430px) { .public-body .newsletter-form:has(.has-label) svg { display: none; } }
+
 /* Optional contact details from the CMS */
 .public-contact-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
 .public-contact-list li { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }

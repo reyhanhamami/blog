@@ -111,7 +111,7 @@
     ]
   },
   "resources/css/public.css": {
-    "file": "assets/public-D3Mqj1So.css",
+    "file": "assets/public-CxAqzzl3.css",
     "src": "resources/css/public.css",
     "isEntry": true,
     "name": "public",
@@ -120,7 +120,7 @@
     ]
   },
   "resources/css/templates/corporate-modern.css": {
-    "file": "assets/corporate-modern-Cm5f1fh5.css",
+    "file": "assets/corporate-modern-BLLLrGk0.css",
     "src": "resources/css/templates/corporate-modern.css",
     "isEntry": true,
     "name": "corporate-modern",
@@ -129,7 +129,7 @@
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-C8t7vb_r.js",
+    "file": "assets/admin-DJABk-5E.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
@@ -177,7 +177,7 @@
     ]
   },
   "resources/js/article-editor.js": {
-    "file": "assets/article-editor-CAHD59SJ.js",
+    "file": "assets/article-editor-DrXaXkGX.js",
     "name": "article-editor",
     "src": "resources/js/article-editor.js",
     "isDynamicEntry": true,
@@ -200,7 +200,7 @@
     ]
   },
   "resources/js/article-form.js": {
-    "file": "assets/article-form-DdcYHifw.js",
+    "file": "assets/article-form-XF9UB9Ht.js",
     "name": "article-form",
     "src": "resources/js/article-form.js",
     "isDynamicEntry": true,

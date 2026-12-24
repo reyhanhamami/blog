@@ -3,7 +3,8 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Models\Setting;
 
-$siteName = Setting::valueFor('site_name', 'Besofton Insights');
+$siteName = \App\Support\Branding::siteName();
+$seoSiteName = \App\Support\SeoSettings::siteName();
 $templateKey = \App\Support\PublicTemplate::current();
 $template = \App\Support\PublicTemplate::get($templateKey);
 $templatePreview = \App\Support\PublicTemplate::previewing();
@@ -32,8 +33,8 @@ $headerCtas = \App\Support\HeaderCta::visible($templateKey, $contactUrl);
 $footerCustomLogo = $customLogo || \App\Support\Branding::footerLogoUrl();
 $footerLogoUrl = \App\Support\Branding::footerLogoUrl() ?? $logoUrl;
 $brandName = \App\Support\Branding::name('Besofton');
-$resolvedTitle = trim($__env->yieldContent('seo_title', $siteName.' | Artikel dan tutorial teknologi'));
-$resolvedDescription = trim($__env->yieldContent('seo_description', Setting::valueFor('default_description', 'Artikel dan tutorial teknologi dari Besofton Insights.')));
+$resolvedTitle = trim($__env->yieldContent('seo_title', $seoSiteName.' '.\App\Support\SeoSettings::separator().' Artikel dan tutorial teknologi'));
+$resolvedDescription = trim($__env->yieldContent('seo_description', \App\Support\SeoSettings::description()));
 $canonicalUrl = \App\Support\PublicSeo::canonical($__env->yieldContent('canonical', url()->current()));
 $socialTitle = trim($__env->yieldContent('og_title')) ?: $resolvedTitle;
 $socialDescription = trim($__env->yieldContent('og_description')) ?: $resolvedDescription;
@@ -49,14 +50,14 @@ $socialImage = \App\Support\PublicSeo::image(trim($__env->yieldContent('og_image
     <meta name="description" content="{{ $resolvedDescription }}">
     <meta name="robots" content="{{ config('app.env') === 'production' && ! $templatePreview ? trim($__env->yieldContent('robots', 'index,follow')) : 'noindex,nofollow' }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
-    <link rel="alternate" type="application/rss+xml" title="{{ $siteName }}" href="{{ route('feed') }}">
+    <link rel="alternate" type="application/rss+xml" title="{{ $seoSiteName }}" href="{{ route('feed') }}">
     <link rel="icon" href="{{ \App\Support\Branding::faviconUrl() }}">
     @if(Setting::valueFor('google_verification'))<meta name="google-site-verification" content="{{ Setting::valueFor('google_verification') }}">@endif
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:title" content="{{ $socialTitle }}">
     <meta property="og:description" content="{{ $socialDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
-    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:site_name" content="{{ $seoSiteName }}">
     <meta name="twitter:card" content="{{ $socialImage ? 'summary_large_image' : 'summary' }}">
     <meta name="twitter:title" content="{{ $socialTitle }}">
     <meta name="twitter:description" content="{{ $socialDescription }}">
@@ -65,7 +66,7 @@ $socialImage = \App\Support\PublicSeo::image(trim($__env->yieldContent('og_image
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="{{ $template['font'] }}">
     @vite($template['assets'])
-    @php $siteSchema = ['@context' => 'https://schema.org', '@graph' => [['@type' => 'Organization', 'name' => $siteName, 'url' => route('home')], ['@type' => 'WebSite', 'name' => $siteName, 'url' => route('home')]]]; @endphp
+    @php $siteSchema = ['@context' => 'https://schema.org', '@graph' => [['@type' => 'Organization', 'name' => $seoSiteName, 'url' => route('home')], ['@type' => 'WebSite', 'name' => $seoSiteName, 'url' => route('home')]]]; @endphp
     <script type="application/ld+json">{!! json_encode($siteSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     @livewireStyles
     @stack('head')

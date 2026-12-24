@@ -48,7 +48,7 @@
         <div class="min-w-0 space-y-5 xl:sticky xl:top-6 xl:self-start">
             <div class="card min-w-0"><h3 class="mb-3 font-semibold">Preview Tema</h3>
                 <div data-theme-preview :style="previewStyle" style="overflow: hidden; border: 1px solid var(--public-border); border-radius: 12px; background: var(--public-background); color: var(--public-text)">
-                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:18px; background:var(--public-header-bg); color:var(--public-header-text); border-bottom:1px solid var(--public-border)"><strong>BESOFTON</strong><span>Insights · Belajar</span></div>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:18px; background:var(--public-header-bg); color:var(--public-header-text); border-bottom:1px solid var(--public-border)"><strong>{{ \App\Support\Branding::name('BESOFTON') }}</strong><span>Insights · Belajar</span></div>
                     <div style="padding:24px">
                         <small style="color:var(--public-eyebrow)">CONTOH PREVIEW</small>
                         <h4 style="margin:12px 0; font-size:28px; line-height:1.1; color:var(--public-heading)">Temukan <em style="color:var(--public-accent)">Insight Digital</em></h4>
@@ -58,7 +58,7 @@
                         <div style="margin-top:16px; padding:12px; background:var(--public-surface-alt); border-radius:8px">Permukaan alternatif <span style="background:var(--public-secondary); color:var(--public-on-secondary); padding:4px 8px; border-radius:16px">Aktif</span></div>
                     </div>
                     <div style="padding:22px; background:var(--public-footer-cta-bg); color:var(--public-footer-cta-text)"><strong>NEWSLETTER</strong><p><em style="color:var(--public-footer-cta-accent)">Insight terbaru</em> langsung ke email Anda.</p><div style="margin-top:12px; padding:10px; border:1px solid var(--public-input-border); border-radius:8px; background:var(--public-surface); color:var(--public-text)">email@contoh.id <span style="float:right; background:var(--public-button-bg); color:var(--public-button-text); border-radius:50%; padding:0 6px">→</span></div></div>
-                    <div style="padding:18px; background:var(--public-footer-bg); color:var(--public-footer-text)">Besofton Insights · Tentang · Privasi</div>
+                    <div style="padding:18px; background:var(--public-footer-bg); color:var(--public-footer-text)">{{ \App\Support\Branding::name() }} · Tentang · Privasi</div>
                 </div>
             </div>
             <div class="card min-w-0 space-y-3" aria-live="polite"><h3 class="font-semibold">Kontras & Keterbacaan</h3><p class="text-xs text-slate-500">WCAG AA: teks normal 4.5:1; judul besar dan indikator UI 3:1. Kontras teks kritis di bawah 1.5:1 wajib diperbaiki sebelum simpan. Peringatan lain tetap ditampilkan, termasuk pada palet Classic.</p>

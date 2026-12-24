@@ -1,6 +1,6 @@
 @extends('public.layout')
-@section('seo_title', $context === 'category' ? $currentCategory->name.' | Besofton Insights' : 'Cari Insight | Besofton Insights')
-@section('seo_description', $context === 'category' ? ($currentCategory->description ?: 'Artikel tentang '.$currentCategory->name.' di Besofton Insights.') : 'Cari artikel, tutorial, dan materi belajar dari Besofton Insights.')
+@section('seo_title', \App\Support\SeoSettings::title($context === 'category' ? $currentCategory->name : 'Cari Insight'))
+@section('seo_description', $context === 'category' ? ($currentCategory->description ?: 'Artikel tentang '.$currentCategory->name.' di '.\App\Support\Branding::name().'.') : 'Cari artikel, tutorial, dan materi belajar dari '.\App\Support\Branding::name().'.')
 @section('canonical', $context === 'category' ? route('category.show', $currentCategory) : route('search'))
 @section('robots', $context === 'category' && $posts->total() > 0 && !array_diff(array_keys(request()->query()), ['page']) ? 'index,follow' : 'noindex,follow')
 @push('head')
@@ -23,7 +23,7 @@
             @if($currentCategory->description)<p>{{ $currentCategory->description }}</p>@endif
             @php $categoryTotal = $categories->firstWhere('id', $currentCategory->id)?->published_posts_count; @endphp
             @if($categoryTotal !== null)<span class="discovery-hero-count">{{ $categoryTotal }} artikel diterbitkan</span>@endif
-        @else<p>Jelajahi artikel, tutorial, video, dan materi belajar dari Besofton.</p>@endif
+        @else<p>Jelajahi artikel, tutorial, video, dan materi belajar dari {{ \App\Support\Branding::name('Besofton') }}.</p>@endif
     </header>
 
     <nav class="discovery-category-row" aria-label="Pilih kategori">

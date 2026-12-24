@@ -1,6 +1,6 @@
 @extends('public.layout')
-@section('seo_title', 'Kategori Artikel | Besofton Insights')
-@section('seo_description', 'Jelajahi kategori artikel dan panduan Besofton Insights.')
+@section('seo_title', \App\Support\SeoSettings::title('Kategori Artikel'))
+@section('seo_description', 'Jelajahi kategori artikel dan panduan '.\App\Support\Branding::name().'.')
 @section('content')
 <div class="public-shell">
     <nav aria-label="Breadcrumb" class="public-breadcrumb"><a wire:navigate href="{{ route('home') }}">Beranda</a><span>/</span><span aria-current="page">Kategori</span></nav>

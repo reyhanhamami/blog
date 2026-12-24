@@ -10,6 +10,7 @@ use App\Support\PublicTheme;
 use App\Support\SocialLinks;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 // The shared fixture guards the isolated SQLite filename before any writes.
 require __DIR__.'/seed-public-theme.php';
@@ -28,15 +29,23 @@ Category::where('slug', 'theme-qa')->update(['name' => 'Strategi Digital']);
 Page::firstOrCreate(['slug' => 'contact'], ['title' => 'Kontak QA', 'content' => '<p>Halaman kontak QA.</p>', 'is_published' => true]);
 
 // Clear values saved by an earlier run so every run starts from the defaults.
-Setting::where('key', 'like', 'template_header_cta_%')->orWhere('key', 'like', 'footer_%')->orWhere('key', 'like', 'brand_%')
+Setting::where('key', 'like', 'template_header_cta_%')->orWhere('key', 'like', 'footer_%')->orWhere('key', 'like', 'brand_%')->orWhere('key', 'like', 'seo_%')->orWhere('key', 'like', 'newsletter_%')
     ->orWhereIn('key', [SocialLinks::LAYOUT_KEY, ...array_map(fn ($platform) => $platform.'_url', array_keys(SocialLinks::PLATFORMS))])->delete();
+// Demo rows must not mention a brand, so remaining mentions come from the application itself.
+foreach (['posts' => ['title', 'excerpt', 'content', 'content_plain'], 'authors' => ['name', 'short_bio', 'full_bio'], 'pages' => ['title', 'content'], 'videos' => ['title', 'description'], 'courses' => ['title', 'description'], 'categories' => ['name', 'description'], 'topics' => ['name', 'description']] as $table => $columns) {
+    foreach ($columns as $column) {
+        DB::table($table)->where($column, 'like', '%Besofton%')->update([$column => DB::raw("REPLACE($column, 'Besofton', 'QA')")]);
+    }
+}
+
 foreach ([
     PublicTemplate::ACTIVE_KEY => 'classic', PublicTemplate::PREVIOUS_KEY => '', PublicTheme::templateKey('corporate-modern') => '',
     HomeSections::layoutKey('corporate-modern') => '', HomeSections::layoutKey('classic') => '', 'default_og_image' => '',
     'tagline' => 'Artikel, tutorial, dan strategi digital untuk membantu bisnis Anda tumbuh.',
-    'home_hero_eyebrow' => 'Besofton Insights', 'home_hero_heading_line_1' => 'Wawasan digital', 'home_hero_heading_line_2' => 'untuk bisnis yang', 'home_hero_heading_highlight' => 'terus bertumbuh',
-    'home_hero_description' => 'Artikel, panduan, dan kelas praktis dari tim Besofton untuk membantu Anda mengambil langkah berikutnya.',
+    'home_hero_eyebrow' => 'Wawasan Digital', 'home_hero_heading_line_1' => 'Wawasan digital', 'home_hero_heading_line_2' => 'untuk bisnis yang', 'home_hero_heading_highlight' => 'terus bertumbuh',
+    'home_hero_description' => 'Artikel, panduan, dan kelas praktis dari tim kami untuk membantu Anda mengambil langkah berikutnya.',
     'home_hero_image' => $images[0], 'home_hero_image_alt' => 'Pemandangan contoh untuk QA', 'instagram_url' => 'https://instagram.com/example', 'linkedin_url' => 'https://linkedin.com/company/example',
+    'site_name' => 'Besofton Insights', 'default_description' => 'Artikel, tutorial, dan strategi digital dari Besofton.',
     'contact_url' => '/contact',
     // Reserved example values; no real organisation is represented.
     'contact_company' => 'Contoh Organisasi QA', 'contact_address' => "Jalan Contoh No. 1\nKota Contoh 00000", 'contact_phone' => '021 0000 0000', 'contact_whatsapp' => '0800 0000 0000',
@@ -51,7 +60,7 @@ Setting::putValue(HomeSections::CONTENT_KEY, json_encode([
         ['date' => now()->addDays(9)->toDateString(), 'title' => 'Contoh acara: Kelas dasar AI untuk tim', 'category' => 'Kelas', 'time' => '09.00–12.00 WIB', 'location' => 'Daring', 'description' => 'Data QA untuk memeriksa susunan agenda.', 'cta_label' => 'Lihat detail', 'cta_url' => '/kelas'],
         ['date' => now()->addDays(23)->toDateString(), 'title' => 'Contoh acara: Diskusi strategi konten', 'category' => 'Diskusi', 'time' => '14.00 WIB', 'location' => 'Jakarta', 'description' => 'Data QA kedua.', 'cta_label' => '', 'cta_url' => '/topik'],
     ]],
-    'about' => ['eyebrow' => 'Tentang kami', 'heading' => 'Mitra belajar untuk pertumbuhan digital', 'description' => 'Kami menulis dan mengajarkan hal yang kami praktikkan sendiri, dengan bahasa yang mudah diikuti.', 'image' => $images[1], 'image_alt' => 'Gambar contoh untuk QA', 'cta_label' => 'Tentang Besofton', 'cta_url' => '/about'],
+    'about' => ['eyebrow' => 'Tentang kami', 'heading' => 'Mitra belajar untuk pertumbuhan digital', 'description' => 'Kami menulis dan mengajarkan hal yang kami praktikkan sendiri, dengan bahasa yang mudah diikuti.', 'image' => $images[1], 'image_alt' => 'Gambar contoh untuk QA', 'cta_label' => 'Tentang kami', 'cta_url' => '/about'],
     'statistics' => ['items' => [['icon' => 'users', 'value' => '12', 'label' => 'Contoh angka QA', 'description' => 'Keterangan contoh untuk statistik'], ['icon' => 'store', 'value' => '34', 'label' => 'Contoh angka kedua', 'description' => 'Keterangan contoh lainnya']]],
     'cta' => ['icon' => 'chat', 'heading' => 'Siap memulai langkah berikutnya?', 'description' => 'Ceritakan kebutuhan Anda dan kami bantu mencari arah yang tepat.', 'cta_label' => 'Hubungi Kami', 'cta_url' => '/contact'],
 ]));

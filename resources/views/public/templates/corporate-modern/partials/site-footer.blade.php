@@ -7,7 +7,7 @@
     @if($showNewsletter)
     <section class="public-footer-newsletter cm-newsletter" aria-labelledby="footer-newsletter-title">
         <div class="cm-container cm-newsletter-inner">
-            <div><h2 id="footer-newsletter-title">Dapatkan kabar terbaru</h2><p>Artikel, panduan, dan materi belajar baru langsung ke email Anda.</p></div>
+            <div><h2 id="footer-newsletter-title">{{ \App\Support\NewsletterSettings::text('heading', 'Dapatkan kabar terbaru') }}</h2><p>{{ \App\Support\NewsletterSettings::text('description', 'Artikel, panduan, dan materi belajar baru langsung ke email Anda.') }}</p></div>
             <div class="cm-newsletter-form"><livewire:newsletter-form /></div>
         </div>
     </section>
@@ -36,5 +36,5 @@
         </div>
         @endif
     </div>
-    <div class="cm-copyright"><p class="cm-container">{{ $footer::copyright('© {tahun} '.($contactCompany ?: \App\Support\Branding::name($siteName)).'. Hak cipta dilindungi.') }}</p></div>
+    <div class="cm-copyright">@if($bottomText = $footer::bottomText())<p class="cm-container">{{ $bottomText }}</p>@endif<p class="cm-container">{{ $footer::copyright('© {tahun} '.($contactCompany ?: \App\Support\Branding::name($siteName)).'. Hak cipta dilindungi.') }}@if($credit = $footer::credit()) · {{ $credit }}@endif</p></div>
 </footer>

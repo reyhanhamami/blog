@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Dashboard')
 @section('content')
-<div class="mb-7 flex flex-wrap items-end justify-between gap-3"><div><p class="text-sm font-medium text-indigo-700">Besofton Insights CMS</p><h1 class="text-3xl font-bold">Dashboard</h1><p class="mt-2 text-slate-500">Ringkasan konten berdasarkan data nyata.</p></div>@can('articles.create')<a wire:navigate href="{{ route('admin.posts.create') }}" class="btn-primary">+ Artikel baru</a>@endcan</div>
+<div class="mb-7 flex flex-wrap items-end justify-between gap-3"><div><p class="text-sm font-medium text-indigo-700">{{ \App\Support\Branding::name() }} CMS</p><h1 class="text-3xl font-bold">Dashboard</h1><p class="mt-2 text-slate-500">Ringkasan konten berdasarkan data nyata.</p></div>@can('articles.create')<a wire:navigate href="{{ route('admin.posts.create') }}" class="btn-primary">+ Artikel baru</a>@endcan</div>
 <div class="grid grid-cols-2 gap-4 md:grid-cols-4">@foreach($metrics as $label => $count)<div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">{{ $label }}</p><p class="mt-2 text-3xl font-bold">{{ number_format($count, 0, ',', '.') }}</p></div>@endforeach</div>
 @if(empty($metrics))<p class="card mt-6 text-sm text-slate-500">Belum ada ringkasan yang tersedia untuk akses Anda.</p>@endif
 @can('articles.view')<div class="mt-8 grid gap-6 lg:grid-cols-2">

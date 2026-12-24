@@ -1,5 +1,5 @@
 @extends('public.layout')
-@section('seo_title', $video->title.' | Besofton Insights')
+@section('seo_title', \App\Support\SeoSettings::title($video->title))
 @section('seo_description', $video->description ?: $video->title)
 @push('head')
 {{-- CMS publication time is not the verified first publication date of a YouTube video. --}}

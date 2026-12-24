@@ -9,7 +9,9 @@ use App\Support\ContactSettings;
 use App\Support\FooterSettings;
 use App\Support\HeaderCta;
 use App\Support\HomeHeroSettings;
+use App\Support\NewsletterSettings;
 use App\Support\PublicImage;
+use App\Support\SeoSettings;
 use App\Support\SocialLinks;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +30,7 @@ class SettingsController extends Controller
         Gate::authorize('manage-system');
         $values = [];
         foreach (self::FIELDS as $key => $label) {
-            $values[$key] = Setting::valueFor($key, $key === 'site_name' ? 'Besofton Insights' : '');
+            $values[$key] = Setting::valueFor($key, $key === 'site_name' ? Branding::DEFAULT_SITE_NAME : '');
         }
 
         $heroValues = HomeHeroSettings::rawValues();
@@ -62,7 +64,7 @@ class SettingsController extends Controller
             'footer_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096', 'dimensions:min_width=100,max_width=4000,max_height=4000'],
             'brand_name' => ['sometimes', 'nullable', 'string', 'max:'.Branding::FIELDS['brand_name'][1]],
             'brand_tagline' => ['sometimes', 'nullable', 'string', 'max:'.Branding::FIELDS['brand_tagline'][1]],
-        ] + ContactSettings::rules() + SocialLinks::rules() + HeaderCta::rules() + FooterSettings::rules(), ContactSettings::messages() + HeaderCta::messages());
+        ] + ContactSettings::rules() + SocialLinks::rules() + HeaderCta::rules() + FooterSettings::rules() + SeoSettings::rules() + NewsletterSettings::rules(), ContactSettings::messages() + HeaderCta::messages() + SeoSettings::messages());
         if (array_key_exists('home_hero_white_notes', $data)) {
             $notes = HomeHeroSettings::lines($data['home_hero_white_notes'] ?? '');
             if (count($notes) > 4 || collect($notes)->contains(fn ($note) => mb_strlen($note) > 100)) {
@@ -116,7 +118,7 @@ class SettingsController extends Controller
                         Setting::putValue($key, $data[$key] ?? '');
                     }
                 }
-                foreach (SocialLinks::toSettings($data) + HeaderCta::toSettings($data) + FooterSettings::toSettings($data) as $key => $value) {
+                foreach (SocialLinks::toSettings($data) + HeaderCta::toSettings($data) + FooterSettings::toSettings($data) + SeoSettings::toSettings($data) + NewsletterSettings::toSettings($data) as $key => $value) {
                     Setting::putValue($key, $value);
                 }
                 if ($removeFooterLogo) {

@@ -78,13 +78,20 @@ export function extractContentFacts(html, siteUrl) {
     return { text, plainText, headings, paragraphs, intro, links, images, sentences, longSections, hasList: !!document.querySelector('ul,ol'), wordCount: count(text) };
 }
 
+/** Mirrors SeoSettings::title(): the configured site name is added once. */
+export function brandedTitle(title, siteName = '', suffix = '') {
+    const name = siteName.toLowerCase();
+    const lower = title.toLowerCase();
+    const branded = name && (lower === name || ['|', '-', '–', '—', '·', ':'].some(separator => lower.endsWith(` ${separator} ${name}`)));
+    return !title || branded ? title : title + suffix;
+}
+
 export function analyzeArticle(state, facts = extractContentFacts(state.content, state.siteUrl)) {
     const results = [];
     const add = (id, group, status, title, message, target = '', priority = 0) => results.push({ id, group, status, title, message, target, priority });
     const phrase = normal(state.focusKeyphrase);
     const title = (state.seoTitle?.trim() || state.title?.trim() || '');
-    const useExactTitle = Boolean(state.seoTitle?.trim()) || title.endsWith(' | Besofton Insights');
-    const renderedTitle = title ? (useExactTitle ? title : `${title} | Besofton Insights`) : '';
+    const renderedTitle = state.seoTitle?.trim() ? title : brandedTitle(title, state.siteName, state.titleSuffix);
     const description = resolvedDescription(state, facts);
     const titleLength = [...renderedTitle].length;
     const descriptionLength = [...description].length;
@@ -114,7 +121,7 @@ export function analyzeArticle(state, facts = extractContentFacts(state.content,
         }
     }
     if (facts.wordCount) {
-        add('seo.internal_links', 'seo', facts.links.internal ? 'good' : 'improvement', 'Tautan internal', facts.links.internal ? `${facts.links.internal} tautan ke situs ini ditemukan.` : 'Tambahkan tautan ke artikel Besofton lain yang relevan.', 'content');
+        add('seo.internal_links', 'seo', facts.links.internal ? 'good' : 'improvement', 'Tautan internal', facts.links.internal ? `${facts.links.internal} tautan ke situs ini ditemukan.` : 'Tambahkan tautan ke artikel lain yang relevan di situs ini.', 'content');
         add('seo.external_links', 'seo', facts.links.external || state.sourceCount ? 'good' : 'improvement', 'Sumber eksternal', facts.links.external || state.sourceCount ? `${facts.links.external} tautan keluar dan ${state.sourceCount} referensi valid.` : 'Pertimbangkan sumber eksternal tepercaya jika relevan.', facts.links.external ? 'content' : 'references');
     }
     const missingAlt = facts.images.filter(image => !image.alt).length;
@@ -147,7 +154,7 @@ export function analyzeArticle(state, facts = extractContentFacts(state.content,
     const takeaways = String(state.keyTakeaways || '').split(/\r?\n/).filter(value => value.trim()).length;
     if (facts.wordCount >= 300 || takeaways) add('aeo.takeaways', 'aeo', takeaways ? 'good' : 'improvement', 'Key Takeaways', takeaways ? `${takeaways} poin tersedia; 3–7 poin umumnya mudah dipindai.` : 'Tambahkan poin inti bila membantu pembaca.', 'key_takeaways');
     if (!['opinion'].includes(state.contentType) || state.sourceCount) add('aeo.references', 'aeo', state.sourceCount ? 'good' : facts.links.external ? 'info' : 'improvement', 'Referensi', state.sourceCount ? `${state.sourceCount} URL referensi valid tersedia.` : facts.links.external ? 'Tautan sumber eksternal sudah ada di isi artikel; referensi terpisah bersifat opsional.' : 'Tambahkan referensi bila artikel memuat klaim faktual.', 'references');
-    add('aeo.author', 'aeo', !state.author ? 'improvement' : state.authorBio ? 'good' : 'improvement', 'Profil penulis', !state.author ? `Halaman memakai ${state.authorFallback || 'Tim Besofton'}; pilih profil penulis untuk atribusi yang lebih jelas.` : state.authorBio ? 'Nama dan bio penulis tersedia.' : 'Penulis dipilih; bio profil penulis masih kosong.', 'author_id');
+    add('aeo.author', 'aeo', !state.author ? 'improvement' : state.authorBio ? 'good' : 'improvement', 'Profil penulis', !state.author ? `Halaman memakai ${state.authorFallback || 'nama tim situs'}; pilih profil penulis untuk atribusi yang lebih jelas.` : state.authorBio ? 'Nama dan bio penulis tersedia.' : 'Penulis dipilih; bio profil penulis masih kosong.', 'author_id');
     add('aeo.canonical', 'aeo', slug ? 'good' : 'improvement', 'Canonical', slug ? 'URL artikel otomatis menjadi canonical.' : 'Canonical otomatis tersedia setelah slug artikel ditentukan.', 'slug');
     const schemaMissing = !state.title?.trim() ? ['Judul artikel belum tersedia.', 'title'] : !description ? ['Deskripsi artikel belum tersedia.', 'seo_description'] : !slug ? ['Slug artikel belum tersedia untuk canonical.', 'slug'] : null;
     if (schemaMissing) add('aeo.schema', 'aeo', 'improvement', 'Article schema', schemaMissing[0], schemaMissing[1]);
